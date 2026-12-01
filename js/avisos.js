@@ -2,17 +2,38 @@
  * Sistema y módulo de avisos accesibles para la aplicación SportLog.
  * Implementa el Requisito 8 del Sprint 1.
  *
+ * Requiere en el HTML un contenedor con `id="contenedor-avisos"` y `role="status"`.
+ *
  * @module avisos
  */
 
 const CLAVE_AVISO_PENDIENTE = 'sportlog_aviso_pendiente';
 
 /**
+ * Carga útil de un evento personalizado `aviso`.
+ *
+ * @typedef {Object} DetalleAviso
+ * @property {string} mensaje Texto descriptivo a mostrar al usuario.
+ * @property {'success'|'danger'|'warning'|'info'} [tipo='info'] Variante visual de alerta Bootstrap.
+ */
+
+/**
+ * Evento personalizado que burbujea hasta `document` para mostrar alertas accesibles.
+ *
+ * @event aviso
+ * @type {CustomEvent}
+ * @property {DetalleAviso} detail Mensaje y tipo de alerta.
+ */
+
+/**
  * Lanza un aviso personalizado en el elemento especificado que sube mediante burbuja.
  *
  * @param {HTMLElement} elemento Elemento desde donde se dispara el evento.
  * @param {string} mensaje Texto descriptivo del aviso.
- * @param {'success' | 'danger' | 'warning' | 'info'} [tipo='info'] Tipo de alerta de Bootstrap.
+ * @param {'success'|'danger'|'warning'|'info'} [tipo='info'] Tipo de alerta de Bootstrap.
+ * @fires aviso
+ * @example
+ * lanzarAviso(formulario, 'Operación completada.', 'success');
  */
 export function lanzarAviso(elemento, mensaje, tipo = 'info') {
   const evento = new CustomEvent('aviso', {
@@ -63,11 +84,13 @@ function renderizarAlerta(mensaje, tipo, contenedor) {
 
 /**
  * Inicia el sistema de avisos:
- * 1. Registra un único oyente global en document para el evento 'aviso'.
- * 2. Comprueba si había un aviso guardado de la página anterior y lo muestra.
+ * 1. Registra un único oyente global en `document` para el evento `aviso`.
+ * 2. Comprueba si había un aviso guardado de la página anterior y lo muestra en `#contenedor-avisos`.
  *
  * @param {Document} [documento=document] Documento en el que escuchar los eventos.
  * @param {Storage} [almacen=sessionStorage] Almacenamiento donde consultar avisos pendientes.
+ * @listens document#aviso
+ * @listens HTMLElement#click
  */
 export function iniciarAvisos(documento = document, almacen = sessionStorage) {
   const contenedor = documento.getElementById('contenedor-avisos');

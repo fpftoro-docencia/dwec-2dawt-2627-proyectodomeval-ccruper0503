@@ -9,6 +9,37 @@
  */
 
 /**
+ * Resultado de validación del ritmo de carrera.
+ *
+ * @typedef {Object} ResultadoRitmoCarrera
+ * @property {boolean} valido Indica si el ritmo es válido.
+ * @property {string} [error] Mensaje descriptivo si no es válido.
+ * @property {number} [minutos] Minutos por kilómetro extraídos.
+ * @property {number} [segundos] Segundos extraídos (0-59).
+ * @property {number} [totalSegundos] Ritmo convertido a segundos totales por km.
+ */
+
+/**
+ * Resultado de validación de series, repeticiones y carga opcional.
+ *
+ * @typedef {Object} ResultadoSeriesRepeticiones
+ * @property {boolean} valido Indica si el formato y los rangos son válidos.
+ * @property {string} [error] Mensaje descriptivo si no es válido.
+ * @property {number} [series] Número de series (1-50).
+ * @property {number} [repeticiones] Número de repeticiones (1-200).
+ * @property {number|null} [cargaKg] Carga en kilogramos (0-500) o null si no se indica.
+ */
+
+/**
+ * Resultado de validación de frecuencia cardíaca media.
+ *
+ * @typedef {Object} ResultadoFrecuenciaCardiaca
+ * @property {boolean} valido Indica si las pulsaciones son válidas.
+ * @property {string} [error] Mensaje descriptivo si no es válido.
+ * @property {number} [bpm] Frecuencia cardíaca en pulsaciones por minuto (40-240).
+ */
+
+/**
  * Expresión regular para el ritmo de carrera en formato mm:ss o m:ss (ej: '3:45', '04:15').
  */
 export const REGEX_RITMO_CARRERA = /^(\d{1,2}):(\d{2})$/;
@@ -34,13 +65,10 @@ export const REGEX_FRECUENCIA_CARDIACA = /^(\d{2,3})(?:\s*(?:bpm|ppm))?$/i;
  *    (entre 2:00 min/km y 15:00 min/km).
  *
  * @param {string} valor Cadena con el ritmo a validar.
- * @returns {{
- *   valido: boolean,
- *   error?: string,
- *   minutos?: number,
- *   segundos?: number,
- *   totalSegundos?: number
- * }}
+ * @returns {ResultadoRitmoCarrera} Resultado y métricas de ritmo extraídas.
+ * @example
+ * validarRitmoCarrera('04:15'); // { valido: true, minutos: 4, segundos: 15, totalSegundos: 255 }
+ * validarRitmoCarrera('4:75'); // { valido: false, error: '...' }
  */
 export function validarRitmoCarrera(valor) {
   if (!valor || typeof valor !== 'string') {
@@ -100,13 +128,9 @@ export function validarRitmoCarrera(valor) {
  * Formatos válidos: '4x12', '3x10', '5x5@100kg', '3x8 @ 50.5 kg'.
  *
  * @param {string} valor Cadena con la serie y repeticiones.
- * @returns {{
- *   valido: boolean,
- *   error?: string,
- *   series?: number,
- *   repeticiones?: number,
- *   cargaKg?: number|null
- * }}
+ * @returns {ResultadoSeriesRepeticiones} Resultado y valores extraídos.
+ * @example
+ * validarSeriesRepeticiones('4x12@80kg'); // { valido: true, series: 4, repeticiones: 12, cargaKg: 80 }
  */
 export function validarSeriesRepeticiones(valor) {
   if (!valor || typeof valor !== 'string') {
@@ -152,11 +176,9 @@ export function validarSeriesRepeticiones(valor) {
  * Rango admisible en actividad física: entre 40 y 240 bpm.
  *
  * @param {string|number} valor Valor en pulsaciones por minuto.
- * @returns {{
- *   valido: boolean,
- *   error?: string,
- *   bpm?: number
- * }}
+ * @returns {ResultadoFrecuenciaCardiaca} Resultado y pulsaciones extraídas.
+ * @example
+ * validarFrecuenciaCardiaca('165 ppm'); // { valido: true, bpm: 165 }
  */
 export function validarFrecuenciaCardiaca(valor) {
   if (valor === undefined || valor === null || valor === '') {

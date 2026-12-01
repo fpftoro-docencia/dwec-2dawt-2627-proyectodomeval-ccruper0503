@@ -11,6 +11,17 @@
  * @module paginacion
  */
 
+/**
+ * Resultado devuelto por la función pura `paginar`.
+ *
+ * @typedef {Object} ResultadoPaginacion
+ * @property {Array} elementos Subconjunto de elementos de la página actual.
+ * @property {number} paginaCorregida Número de página válido ajustado a límites.
+ * @property {number} totalPaginas Número total de páginas (mínimo 1).
+ * @property {number} totalElementos Cantidad total de elementos recibidos.
+ * @property {number} porPagina Tamaño de página aplicado.
+ */
+
 export const ELEMENTOS_POR_PAGINA_DEFECTO = 6;
 
 /**
@@ -20,13 +31,10 @@ export const ELEMENTOS_POR_PAGINA_DEFECTO = 6;
  * @param {Array} [lista=[]] Colección completa de elementos a paginar.
  * @param {number|string} [pagina=1] Número de página solicitado.
  * @param {number} [porPagina=ELEMENTOS_POR_PAGINA_DEFECTO] Elementos por página.
- * @returns {{
- *   elementos: Array,
- *   paginaCorregida: number,
- *   totalPaginas: number,
- *   totalElementos: number,
- *   porPagina: number
- * }}
+ * @returns {ResultadoPaginacion} Subconjunto paginado y metadatos de paginación.
+ * @example
+ * paginar(['a', 'b', 'c'], 2, 2);
+ * // { elementos: ['c'], paginaCorregida: 2, totalPaginas: 2, totalElementos: 3, porPagina: 2 }
  */
 export function paginar(lista = [], pagina = 1, porPagina = ELEMENTOS_POR_PAGINA_DEFECTO) {
   const elementosTotales = Array.isArray(lista) ? lista : [];
@@ -203,9 +211,10 @@ export function renderizarControlesPaginacion(
  *
  * @param {HTMLElement} contenedorLista Elemento contenedor de la lista.
  * @param {Function} onCambiarPagina Callback invocado con el nuevo número de página.
- * @param {Object} opciones
- * @param {number} opciones.paginaActual
- * @param {number} opciones.totalPaginas
+ * @param {Object} opciones Estado actual de paginación.
+ * @param {number} opciones.paginaActual Página activa actual.
+ * @param {number} opciones.totalPaginas Total de páginas calculado.
+ * @listens HTMLElement#click
  * @returns {Function} Función para desuscribir el evento si fuera necesario.
  */
 export function manejarClickPaginacion(

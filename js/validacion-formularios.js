@@ -171,19 +171,28 @@ function obtenerMensajeValidity(campo) {
 }
 
 /**
+ * API devuelta por `iniciarValidacionFormulario` para validar o limpiar el formulario.
+ *
+ * @typedef {Object} ControladorValidacionFormulario
+ * @property {function(HTMLElement): boolean} validarCampo Valida un campo concreto.
+ * @property {function(Object=): boolean} validarFormulario Valida todos los campos del formulario.
+ * @property {function(): void} limpiarErrores Limpia mensajes y estado visual de error.
+ * @property {function(): void} destruir Elimina los oyentes registrados en el formulario.
+ */
+
+/**
  * Inicializa la validación en tiempo real sobre un formulario `<form novalidate>`.
  *
  * @param {HTMLFormElement} formulario Elemento `<form>` a gestionar.
  * @param {Object} [opciones={}] Opciones de configuración.
  * @param {Object<string, Function>} [opciones.validadores={}] Validadores adicionales o sobrescritos por clave `data-validar`.
- * @param {Object<string, string|string[]>} [opciones.dependencias={}] Mapa de campo origen (`id` o `name`) a campo(s) dependiente(s).
+ * @param {Object<string, (string|Array<string>)>} [opciones.dependencias={}] Mapa de campo origen (`id` o `name`) a campo(s) dependiente(s).
  * @param {string} [opciones.mensajeErrorFormulario='Revisa los campos marcados antes de continuar.'] Aviso emitido al enviar con errores.
- * @returns {{
- *   validarCampo: (campo: HTMLElement) => boolean,
- *   validarFormulario: (opts?: { enfocar?: boolean, avisar?: boolean }) => boolean,
- *   limpiarErrores: () => void,
- *   destruir: () => void
- * }|null}
+ * @listens HTMLFormElement#blur
+ * @listens HTMLFormElement#input
+ * @listens HTMLFormElement#change
+ * @fires aviso
+ * @returns {ControladorValidacionFormulario|null} Controlador de validación o null si el formulario no es válido.
  */
 export function iniciarValidacionFormulario(formulario, opciones = {}) {
   if (!formulario || typeof formulario.addEventListener !== 'function') {
