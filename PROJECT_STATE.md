@@ -1,9 +1,9 @@
 # Estado del Proyecto: SportLog
 
-- **Última actualización:** 19/11/2026
-- **Versión del documento:** 2.0.0
+- **Última actualización:** 01/12/2026
+- **Versión del documento:** 3.0.0
 - **Responsable del proyecto:** Equipo de Desarrollo DWEC (2º DAWT)
-- **Versión actual de código:** `v0.2` (Sprint 2 Completado)
+- **Versión actual de código:** `v1.0` (Sprint 3 Completado)
 
 ---
 
@@ -11,7 +11,7 @@
 
 **SportLog** es una aplicación web *client-first* diseñada para que deportistas y atletas registren, analicen y den seguimiento a sus sesiones de entrenamiento (fuerza, carrera, ciclismo, natación) y marcas personales sin depender de servidores externos ni comprometer su privacidad. Toda la persistencia y la lógica de validación se ejecutan localmente en el navegador del usuario.
 
-> **Estado global actual:** El **Sprint 2 (v0.2)** está 100% completado, probado y fusionado en `main`, con CRUD completo aislado por usuario, ficha con campo condicional y grupo dinámico, validación en tiempo real en captura/burbuja, listado con *debounce* y `<dialog>`, zona de administración de roles, pirámide de pruebas completa (203 unitarios, 11 integración, 2 E2E con Playwright), cobertura del `97,76 %` en funciones puras y pipeline CI completo (`Calidad` → `Tests` → `E2E`).
+> **Estado global actual:** El **Sprint 3 (`v1.0`)** está 100 % completado y entregado. La aplicación está desplegada en producción en `https://sportlog-ccruper.vercel.app` con *Deployment Checks* (`Calidad`, `Tests`, `E2E` y `E2E desplegado`), vistas previas probadas (`despliegue.yml` con `deployment_status` y `repository_dispatch`), prueba de humo (`e2e/humo.spec.js`), automatización de Releases (`release.yml` validado en `v0.9` y `v1.0`), demostración de versión retenida, JSDoc completo (`npm run docs`), 215 tests Vitest (cobertura del `97,76 %`) y 3 pruebas E2E con Playwright.
 
 ---
 
@@ -22,7 +22,7 @@
 2. **CRUD Completo de Sesiones Deportivas (Sprint 2 - Completado):** Alta, edición, borrado con confirmación modal (`<dialog>`) y visualización de entrenamientos en `localStorage`, garantizando aislamiento por usuario.
 3. **Listado, Búsqueda y Paginación (Sprint 2 - Completado):** Vista de tarjetas construida desde `<template>` con búsqueda reactiva con *debounce*, filtro por disciplina y paginación navegable mediante URL (`URLSearchParams`).
 4. **Zona de Administración (Sprint 2 - Completado):** Panel exclusivo para administradores (`usuarios.html`) para buscar, filtrar, paginar usuarios y cambiar roles con seguridad.
-5. **Despliegue Continuo y Entrega (Sprint 3 - Pendiente):** Publicación automática en Vercel con Deployment Checks, vistas previas probadas (`despliegue.yml`), prueba de humo (`e2e/humo.spec.js`), `release.yml`, JSDoc completo y Release `v1.0`.
+5. **Despliegue Continuo y Entrega (Sprint 3 - Completado):** Publicación automática en Vercel con Deployment Checks, vistas previas probadas (`despliegue.yml`), prueba de humo (`e2e/humo.spec.js`), `release.yml`, demostración de versión retenida, JSDoc completo (`npm run docs`) y Release `v1.0`.
 
 ### Fuera de alcance (Anti-Scope Creep)
 - ❌ **No backend propio / No bases de datos remotas:** Todo debe residir en `localStorage` y `sessionStorage`.
@@ -149,14 +149,16 @@
 - [x] **S2-09: Tests de integración de páginas y pirámide de pruebas** — (19/11/2026) — Pruebas de integración en `tests/integracion/` cargando HTML reales con `tests/pagina.js` (`ficha.test.js`, `listado.test.js`, `usuarios.test.js`), ajuste `step="any"` en `#distancia` en `ficha.html`, y configuración de umbral de cobertura ≥ 90 % en `vitest.config.js`. 214 tests en verde. PR #21.
 - [x] **S2-10: Pruebas End-to-End con Playwright** — (19/11/2026) — Recorridos completos en `e2e/` (`ayudas.js`, `sesion.spec.js`, `crud.spec.js`) con selectores accesibles y rutas relativas pasando en Chromium contra `serve`. PR #22.
 - [x] **S2-11: Integración continua completa (Paso 2) y cierre del Sprint 2 (v0.2)** — (19/11/2026) — Pipeline CI en `.github/workflows/ci.yml` (`Calidad` → `Tests` con `coverage` + artefacto → `E2E` con Playwright + artefacto en fallo, y `concurrency`), entrada Sprint 2 en `blog/README.md`, secciones de `README.md` y etiqueta `v0.2`. PR #23.
+- [x] **S3-01: Despliegue en Vercel y Deployment Checks** — (01/12/2026) — Proyecto publicado en `https://sportlog-ccruper.vercel.app` (`npm run build` → `dist/`), protección *Vercel Authentication* desactivada y 4 *Deployment Checks* obligatorios (`Calidad`, `Tests`, `E2E`, `E2E desplegado`).
+- [x] **S3-02: Workflow de pruebas contra lo desplegado y corrección de latencia** — (01/12/2026) — Arreglo de condición de carrera por carga asíncrona en `js/paginas/ficha.js` y `e2e/ayudas.js`, y creación de `.github/workflows/despliegue.yml` (`deployment_status` + `repository_dispatch` `vercel.deployment.ready` para producción). PR #24 y PR #26.
+- [x] **S3-03: Prueba de humo y Releases automáticas** — (01/12/2026) — Creación de `e2e/humo.spec.js` y `.github/workflows/release.yml` (`Comprobar` → `Humo` → `Release` con `dist/` comprimido), validados en `v0.9`. PR #25.
+- [x] **S3-04: Evidencias, JSDoc completo, blog Sprint 3 y cierre `v1.0`** — (01/12/2026) — Capturas `img/pr-comprobaciones.png` y `img/vercel-retenido.png`, demostración de versión retenida (PR #28), JSDoc en todos los módulos pasando `npm run docs`, `README.md`, `blog/README.md` y Release final `v1.0`. PR #27 y PR #29.
 
 ---
 
 ## 🚧 En Progreso
 
-- [ ] **Sprint 3 (v1.0): Despliegue continuo en Vercel, pruebas contra lo desplegado, Release y entrega final:**
-  - *Estado:* Sprint 2 (`v0.2`) cerrado e integrado en `main`.
-  - *Siguiente paso inmediato:* Conectar el repositorio en Vercel (`npm run build` / `dist`), configurar Deployment Checks y crear `.github/workflows/despliegue.yml`, `e2e/humo.spec.js` y `.github/workflows/release.yml`.
+- *(Ninguna tarea activa: Sprint 3 `v1.0` completado y cerrado.)*
 
 ---
 
@@ -175,11 +177,11 @@
 - [x] **S2-10: Pruebas End-to-End con Playwright** — Completado en PR #22
 - [x] **S2-11: Integración continua completa (Paso 2) y cierre del Sprint 2 (v0.2)** — Completado en PR #23
 
-### Must have (Sprint 3 · v1.0)
-- [ ] **S3-01: Despliegue en Vercel y Deployment Checks (Requisitos 24-25):** Proyecto en Vercel (`npm run build`, salida `dist`), desactivar protección de despliegues y exigir `Calidad`, `Tests`, `E2E` y `E2E desplegado`.
-- [ ] **S3-02: Workflow de pruebas contra lo desplegado (`.github/workflows/despliegue.yml`):** Ejecutar `npm run e2e` con `BASE_URL` en cada evento `deployment_status` con `state == 'success'`.
-- [ ] **S3-03: Prueba de humo y Releases (`.github/workflows/release.yml`, `e2e/humo.spec.js`):** Al subir un tag `v*`, ejecutar `Comprobar` → `Humo` → `Release` adjuntando `dist/` comprimido.
-- [ ] **S3-04: Evidencias, JSDoc completo, blog Sprint 3 y entrega `v1.0` (Requisitos 28-29):** Capturas `img/pr-comprobaciones.png` y `img/vercel-retenido.png`, versión retenida demostrada, `npm run docs` (`@listens`, `@fires`, `@typedef`, `@example`), entrada Sprint 3 en `blog/README.md` y tag `v1.0`.
+### Must have (Sprint 3 · v1.0 · Completado)
+- [x] **S3-01: Despliegue en Vercel y Deployment Checks (Requisitos 24-25):** Proyecto en Vercel (`npm run build`, salida `dist`), desactivar protección de despliegues y exigir `Calidad`, `Tests`, `E2E` y `E2E desplegado`.
+- [x] **S3-02: Workflow de pruebas contra lo desplegado (`.github/workflows/despliegue.yml`):** Ejecutar `npm run e2e` con `BASE_URL` en vistas previas (`deployment_status`) y producción (`repository_dispatch`). PR #24 y PR #26.
+- [x] **S3-03: Prueba de humo y Releases (`.github/workflows/release.yml`, `e2e/humo.spec.js`):** Al subir un tag `v*`, ejecutar `Comprobar` → `Humo` → `Release` adjuntando `dist/` comprimido (probado en `v0.9`). PR #25.
+- [x] **S3-04: Evidencias, JSDoc completo, blog Sprint 3 y entrega `v1.0` (Requisitos 28-29):** Capturas `img/pr-comprobaciones.png` y `img/vercel-retenido.png`, versión retenida demostrada, `npm run docs` (`@listens`, `@fires`, `@typedef`, `@example`), entrada Sprint 3 en `blog/README.md` y tag `v1.0`. PR #27, PR #28 y PR #29.
 
 ### Nice to have (Mejoras opcionales)
 - [ ] **Exportación / Importación de entrenamientos:** Descarga de sesiones en archivo JSON local para copias de seguridad personales. — Prioridad: Baja — Dep: CRUD
@@ -301,6 +303,12 @@ docker exec -w /workspaces/dwec-2dawt-2627-proyectodomeval-ccruper0503 e6aa7e5a8
   - [PR #21: S2-09 Tests de integración y cobertura](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/21)
   - [PR #22: S2-10 Pruebas E2E con Playwright](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/22)
   - [PR #23: S2-11 Pipeline CI Paso 2 y cierre Sprint 2 (v0.2)](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/23)
+  - [PR #24: S3-02 Corrección latencia ficha/E2E y despliegue.yml](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/24)
+  - [PR #25: S3-03 Prueba de humo y release.yml](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/25)
+  - [PR #26: S3-02 Soporte repository_dispatch para producción](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/26)
+  - [PR #27: S3-04 JSDoc completo y captura pr-comprobaciones](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/27)
+  - [PR #28: S3-04 Simulación de versión retenida en Vercel](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/28)
+  - [PR #29: S3-04 Cierre del Sprint 3 y entrega v1.0](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/29)
 
 ---
 
@@ -308,6 +316,7 @@ docker exec -w /workspaces/dwec-2dawt-2627-proyectodomeval-ccruper0503 e6aa7e5a8
 
 | Fecha | Versión | Cambio realizado | Responsable |
 |:---:|:---:|---|:---:|
+| 01/12/2026 | 3.0.0 | Cierre completo del Sprint 3 (`v1.0`), evidencias de despliegue continuo, JSDoc y documentación final. | Lead Architect (Pair AI) |
 | 19/11/2026 | 2.0.0 | Cierre completo del Sprint 2 (`v0.2`), limpieza de backlog duplicado y planificación de Sprint 3 (`v1.0`). | Lead Architect (Pair AI) |
 | 10/11/2026 | 1.1.0 | Creación y sincronización de las 11 tarjetas de Trello para el Sprint 2 (S2-01 a S2-11) y actualización del backlog. | Lead Architect (Pair AI) |
 | 10/11/2026 | 1.0.0 | Creación inicial del documento tras el cierre y etiquetado del Sprint 1 (`v0.1`). | Lead Architect (Pair AI) |
