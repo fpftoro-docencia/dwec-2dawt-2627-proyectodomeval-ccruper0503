@@ -52,6 +52,8 @@ export async function crearEntrenamientoDesdeFicha(page, datos) {
 
   await page.getByRole('link', { name: 'Nuevo entrenamiento' }).click();
   await expect(page).toHaveURL(/\/ficha\.html/);
+  // Esperar a que ficha.js termine de cargar su módulo ES y genere la primera fila dinámica
+  await expect(page.getByLabel(/Ejercicio \*/i).first()).toBeVisible();
 
   await page.getByLabel(/Título del entrenamiento/i).fill(datos.titulo);
   await page.getByLabel(/Disciplina deportiva/i).selectOption(datos.disciplina);

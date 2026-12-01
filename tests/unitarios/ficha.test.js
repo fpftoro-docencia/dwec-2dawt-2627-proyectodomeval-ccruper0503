@@ -119,6 +119,26 @@ describe('Controlador de Ficha - Grupo dinámico y duración (S2-04 / S2-05 / Re
       expect(bloque.hidden).toBe(true);
     });
 
+    it('mantiene activado el campo condicional si la casilla ya estaba marcada antes de cargar el módulo', () => {
+      const checkCompeticion = doc.getElementById('es-competicion');
+      checkCompeticion.checked = true;
+
+      iniciarFicha({
+        documento: doc,
+        almacenSesion,
+        almacenEntrenamientos,
+        navegar,
+      });
+
+      const bloque = doc.getElementById('campo-condicional-competicion');
+      const campoNombreCompeticion = doc.getElementById('nombre-competicion');
+      const campoDorsal = doc.getElementById('dorsal');
+
+      expect(bloque.hidden).toBe(false);
+      expect(campoNombreCompeticion.disabled).toBe(false);
+      expect(campoDorsal.disabled).toBe(false);
+    });
+
     it('calcula la duración sumando horas y minutos (ej. maratón 3h 15m = 195 min)', () => {
       iniciarFicha({
         documento: doc,
