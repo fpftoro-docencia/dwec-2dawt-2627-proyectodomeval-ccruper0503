@@ -25,9 +25,7 @@ test('sesión y roles: registrarse como primer usuario (admin), cerrar sesión y
 
   // 3. Cerrar sesión vuelve a index.html con aviso informativo
   await cerrarSesion(page);
-  await expect(
-    page.getByRole('heading', { name: 'Bienvenido de nuevo (prueba retenida)' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bienvenido de nuevo' })).toBeVisible();
   await expect(page.getByRole('status')).toContainText('Has cerrado sesión correctamente.');
 
   // 4. Volver a iniciar sesión recupera el acceso completo de administrador

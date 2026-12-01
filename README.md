@@ -2,14 +2,10 @@
 
 ![Integración continua](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/actions/workflows/ci.yml/badge.svg)
 
-<!-- Completa cada sección a medida que avanzas en los sprints. Borra los comentarios como este
-     cuando termines. Este README es también la portada de la documentación que genera `npm run docs`.
-     No cambies los títulos de las secciones (##): la corrección los busca por su nombre. -->
-
 ## Mi proyecto
 
-SportLog es una aplicación web para deportistas que permite registrar, planificar y analizar entrenamientos y sesiones deportivas individuales, controlando disciplinas, tiempos, ejercicios y marcas personales.
-**Web publicada:** <!-- https://<proyecto>.vercel.app -->
+SportLog es una aplicación web para deportistas que permite registrar, planificar y analizar entrenamientos y sesiones deportivas individuales, controlando disciplinas, tiempos, ejercicios y marcas personales.  
+**Web publicada:** [https://sportlog-ccruper.vercel.app](https://sportlog-ccruper.vercel.app)
 
 ### La entidad
 
@@ -128,7 +124,7 @@ Gracias a este desacoplamiento, los tests pueden sustituir los almacenes reales 
 
 ### Documentación JSDoc
 
-Todos los módulos en `js/` incluyen comentarios JSDoc con `@module`, descripciones funcionales y etiquetas `@param` y `@returns` para parámetros, opciones inyectadas y estructuras devueltas. La documentación HTML estática se genera en `docs/` a partir de `jsdoc.json` y de este `README.md` ejecutando:
+Todos los módulos en `js/` incluyen comentarios JSDoc con `@module`, definiciones de datos con `@typedef`, eventos (`@event`, `@fires` y `@listens`), requisitos HTML de cada controlador de página, `@param`, `@returns` y ejemplos `@example` en las funciones puras. La documentación HTML estática se genera sin errores en `docs/` a partir de `jsdoc.json` y de este `README.md` ejecutando:
 
 ```bash
 npm run docs
@@ -320,16 +316,17 @@ No se utiliza `stopPropagation()` en ningún módulo: la delegación mediante `c
 | Unitario | `tests/unitarios/validacion-formularios.test.js` | Motor `iniciarValidacionFormulario` (`blur` captura, `input`, ARIA, foco) | 9 | Contrato genérico del motor sobre un `<form>` mínimo. |
 | Unitario | `tests/unitarios/login.test.js` | Controlador `iniciarLogin`, redirección con sesión, foco y anti-doble envío | 7 | Lógica del controlador de login con DOM mínimo simulado. |
 | Unitario | `tests/unitarios/registro.test.js` | Controlador `iniciarRegistro`, indicadores de clave, unicidad y alta admin | 9 | Lógica de registro y estados de envío con dobles de prueba. |
-| Unitario | `tests/unitarios/ficha.test.js` | Controlador `iniciarFicha`, grupo dinámico (1–5) y duración horas/min | 13 | Reglas del formulario de ficha de forma aislada y rápida. |
+| Unitario | `tests/unitarios/ficha.test.js` | Controlador `iniciarFicha`, grupo dinámico (1–5), duración y campo condicional | 14 | Reglas del formulario de ficha de forma aislada y rápida. |
 | Unitario | `tests/unitarios/listado.test.js` | Controlador `iniciarListado`, KPIs, normalización sin tildes y borrado | 12 | Funciones puras de filtrado/ordenación y controlador aislado. |
 | Unitario | `tests/unitarios/usuarios-pagina.test.js` | Controlador `iniciarUsuarios`, bloqueo propio del admin y cambio de rol | 10 | Reglas de gobernanza y renderizado seguro sin `innerHTML`. |
 | Integración | `tests/integracion/ficha.test.js` | `ficha.html` real: `salir`/`escribir`, foco en error, `FormData` y edición | 5 | Verifica el encaje real entre los `id`/`name`/`data-validar` del HTML y los módulos JS. |
 | Integración | `tests/integracion/listado.test.js` | `listado.html` real: buscador con *debounce* (`vi.useFakeTimers()`), paginación y `<dialog>` | 3 | Comprueba temporizadores, URL y delegación sobre el markup real. |
 | Integración | `tests/integracion/usuarios.test.js` | `usuarios.html` real: expulsión con aviso de no-admin, redirección y cambio de rol | 3 | Verifica la protección real de la página administrativa y su tabla `<template>`. |
+| Extremo a extremo | `e2e/humo.spec.js` | Prueba de humo: respuesta de `index.html`, título y formulario de login visible | 1 | Comprueba en segundos que la web publicada o local está viva tras el despliegue. |
 | Extremo a extremo | `e2e/sesion.spec.js` | Registro de primer usuario (admin), visita a `Usuarios`, cierre de sesión y reentrada | 1 | Prueba el flujo real completo entre páginas, CSS, SHA-256 y `sessionStorage` en Chromium. |
 | Extremo a extremo | `e2e/crud.spec.js` | Alta en ficha, recarga, edición, cancelación y confirmación en `<dialog>` de borrado | 1 | Garantiza la persistencia real en `localStorage` y la navegación completa en navegador real. |
 
-En total: **203 tests unitarios** (14 ficheros), **11 tests de integración** (3 ficheros) y **2 recorridos E2E** (2 ficheros).
+En total: **204 tests unitarios** (14 ficheros), **11 tests de integración** (3 ficheros) y **3 pruebas E2E** (3 ficheros).
 
 ### Simulación de usuario, servicios y tiempo
 
@@ -345,21 +342,21 @@ En total: **203 tests unitarios** (14 ficheros), **11 tests de integración** (3
 
 ### Salida de cobertura y E2E
 
-Salida de `npm run coverage` (214 tests en 17 ficheros, umbral de líneas ≥ `90 %`):
+Salida de `npm run coverage` (215 tests en 17 ficheros, umbral de líneas ≥ `90 %`):
 
 ```text
 > mi-aplicacion@1.0.0 coverage
 > vitest run --coverage
 
  Test Files  17 passed (17)
-      Tests  214 passed (214)
+      Tests  215 passed (215)
 
  % Coverage report from v8
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
 All files          |   97.79 |    91.13 |   94.44 |   97.76 |                   
- paginacion.js     |   95.45 |    80.82 |   88.88 |   95.34 | 101,138,217,223   
+ paginacion.js     |   95.45 |    80.82 |   88.88 |   95.34 | 109,146,226,232   
  ...res-entidad.js |     100 |      100 |     100 |     100 |                   
  validadores.js    |     100 |      100 |     100 |     100 |                   
 -------------------|---------|----------|---------|---------|-------------------
@@ -368,16 +365,17 @@ All files          |   97.79 |    91.13 |   94.44 |   97.76 |
 Salida de `npm run e2e`:
 
 ```text
-Running 2 tests using 2 workers
+Running 3 tests using 3 workers
 
-  ✓  1 [chromium] › e2e/sesion.spec.js:4:1 › sesión y roles: registrarse como primer usuario (admin), cerrar sesión y volver a entrar (3.1s)
-  ✓  2 [chromium] › e2e/crud.spec.js:4:1 › CRUD completo: crear entrenamiento, recargar, editar y borrar con confirmación (3.8s)
+  ✓  1 [chromium] › e2e/humo.spec.js:3:1 › humo: la página de inicio responde, carga el título y muestra el formulario de login (357ms)
+  ✓  2 [chromium] › e2e/sesion.spec.js:4:1 › sesión y roles: registrarse como primer usuario (admin), cerrar sesión y volver a entrar (900ms)
+  ✓  3 [chromium] › e2e/crud.spec.js:4:1 › CRUD completo: crear entrenamiento, recargar, editar y borrar con confirmación (4.1s)
 
-  2 passed (7.6s)
+  3 passed (4.9s)
 ```
 
 - **Umbral configurado:** en `vitest.config.js` se mide la cobertura sobre las funciones puras (`js/validadores.js`, `js/validadores-entidad.js` y `js/paginacion.js`) con `thresholds: { lines: 90 }`, alcanzando un **97,76 %** global (`100 %` en ambos ficheros de validadores y `95,34 %` en `paginacion.js`).
-- **Qué queda fuera del umbral y por qué:** los controladores de página (`js/paginas/*.js`) y el pegamento de DOM/almacenamiento (`avisos.js`, `sesion.js`, `validacion-formularios.js`) no se incluyen en el umbral automático de líneas puras porque dependen de interacciones DOM/entorno navegador que se cubren con tests de integración y E2E; dentro de `paginacion.js`, las 4 líneas sin cubrir (`101, 138, 217, 223`) corresponden únicamente a guardas defensivas cuando faltan parámetros de entorno (`!historia || !ubicacion`, `!contenedorLista || !documento`, o clic en botón ya deshabilitado).
+- **Qué queda fuera del umbral y por qué:** los controladores de página (`js/paginas/*.js`) y el pegamento de DOM/almacenamiento (`avisos.js`, `sesion.js`, `validacion-formularios.js`) no se incluyen en el umbral automático de líneas puras porque dependen de interacciones DOM/entorno navegador que se cubren con tests de integración y E2E; dentro de `paginacion.js`, las 4 líneas sin cubrir (`109, 146, 226, 232`) corresponden únicamente a guardas defensivas cuando faltan parámetros de entorno (`!historia || !ubicacion`, `!contenedorLista || !documento`, o clic en botón ya deshabilitado).
 
 ## Integración continua
 
@@ -433,22 +431,49 @@ El flujo de integración continua está configurado en `.github/workflows/ci.yml
 
 ## Despliegue continuo
 
-<!-- Sprint 3. 1. Cómo has configurado Vercel: build, carpeta de salida, protección de los
-        despliegues y Deployment Checks (qué comprobaciones exige y por qué).
-     2. Qué hacen despliegue.yml y release.yml, y qué comprueba tu prueba de humo.
-     3. El camino de un cambio, con tus palabras: desde tu git push en una rama hasta que se ve en
-        la web, qué se comprueba en cada paso y qué pasa si algo falla. -->
+### Configuración de Vercel
 
-**Web publicada:** <!-- https://<proyecto>.vercel.app -->
+El proyecto está conectado a Vercel mediante su aplicación de GitHub en [https://sportlog-ccruper.vercel.app](https://sportlog-ccruper.vercel.app):
+
+- **Build y carpeta de salida:** *Framework Preset* `Other`, *Build Command* `npm run build` (ejecuta `scripts/construir.js`, copiando las páginas HTML, `css/`, `js/`, `img/` y `node_modules/bootstrap/dist/css/bootstrap.min.css` a `dist/`) y *Output Directory* `dist`.
+- **Protección de despliegues:** se desactivó *Vercel Authentication* (`Require Log In`) en *Settings → Deployment Protection* para que las URLs de vista previa y producción sean accesibles sin iniciar sesión en Vercel y Playwright pueda probarlas automáticamente.
+- **Eventos Git:** en *Settings → Git* están activados `Pull Request Comments`, `deployment_status Events` (para las vistas previas y el estado final de cada despliegue) y `repository_dispatch Events` (`vercel.deployment.ready`, necesario para que Vercel dispare las pruebas contra despliegues *Production Staged* retenidos antes de promoverlos).
+- **Deployment Checks:** en *Settings → Build and Deployment → Deployment Checks* se exigen los 4 checks de GitHub (`Calidad de código y formato`, `Pruebas unitarias, integración y cobertura`, `Pruebas de extremo a extremo con Playwright` y `E2E desplegado`). Ningún cambio de `main` se promueve al dominio de producción hasta que los cuatro pasan en verde.
+
+### Workflows de despliegue y prueba de humo
+
+- **`.github/workflows/despliegue.yml` (`E2E desplegado`):** se ejecuta automáticamente ante `deployment_status` (cuando `state == 'success'`, pasando `BASE_URL: ${{ github.event.deployment_status.environment_url }}`) y ante `repository_dispatch` (`vercel.deployment.ready` en `environment == 'production'`, pasando `BASE_URL: ${{ github.event.client_payload.url }}`). Instala Node 24, dependencias limpias (`npm ci`), Chromium (`npx playwright install --with-deps chromium`) y lanza `npm run e2e` contra la URL real desplegada por Vercel (subiendo `playwright-report/` como artefacto si falla).
+- **`e2e/humo.spec.js` (prueba de humo):** prueba breve que navega a `/index.html`, verifica que el servidor responde con estado `ok`, comprueba el título `SportLog · Iniciar sesión`, el encabezado `Bienvenido de nuevo` y que los campos y botón del formulario de acceso son visibles.
+- **`.github/workflows/release.yml` (`Publicar Release`):** se activa al subir etiquetas `v*` (`on: push: tags: ['v*']`) con `permissions: contents: write` y encadena tres trabajos con `needs`:
+  1. `Comprobar`: `npm ci`, `npm run lint`, `npm run format:check` y `npm test`.
+  2. `Humo`: espera a `Comprobar`, instala Chromium y ejecuta únicamente `npx playwright test e2e/humo.spec.js` con `BASE_URL: https://sportlog-ccruper.vercel.app`.
+  3. `Release`: espera a `Humo`, instala dependencias (`npm ci`), construye `dist/` (`npm run build`), comprime la carpeta en `${{ github.ref_name }}.zip` (`zip -r "${{ github.ref_name }}.zip" dist`) y crea la Release de GitHub con `gh release create --generate-notes` adjuntando el `.zip` mediante `GH_TOKEN: ${{ github.token }}`.
+
+### Evidencias del despliegue continuo
+
+**Web publicada:** [https://sportlog-ccruper.vercel.app](https://sportlog-ccruper.vercel.app)
 
 | Evidencia | Enlace | Captura |
 |-----------|--------|---------|
-| *Pull request* con su vista previa y `E2E desplegado` | <!-- enlace a la pull request --> | `img/pr-comprobaciones.png` |
-| Versión retenida por Vercel | <!-- enlace a la ejecución en rojo --> | `img/vercel-retenido.png` |
-| Release `v1.0` | <!-- enlace a la Release --> | — |
+| *Pull request* con su vista previa y `E2E desplegado` | [PR #25](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/25) · [Vista previa](https://dwec-2dawt-2627-proyectodomeval-ccruper0503-k9gehaj69-ccruper.vercel.app) · [Run `E2E desplegado`](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/actions/runs/46724302601) | [img/pr-comprobaciones.png](img/pr-comprobaciones.png) |
+| Versión retenida por Vercel | [CI en rojo (`#51`)](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/actions/runs/46732931465) · [E2E desplegado en rojo (`#11`)](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/actions/runs/46732966544) | [img/vercel-retenido.png](img/vercel-retenido.png) |
+| Release de prueba `v0.9` | [Release `v0.9`](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/releases/tag/v0.9) · [Run #46730586404](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/actions/runs/46730586404) | — |
+| Release final `v1.0` | [Release `v1.0`](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/releases/tag/v1.0) | — |
 
-<!-- Qué rompiste a propósito para la versión retenida, qué viste en Vercel y cómo comprobaste que la
-     web seguía con la versión anterior. -->
+![Comprobaciones de la PR #25 con E2E desplegado en verde](img/pr-comprobaciones.png)
+
+**Demostración de versión retenida:**  
+En la rama `sprint-3-simulacion-retenido` (fusionada temporalmente en `main` con la PR [#28](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/28), commit `20e730c`) se modificó a propósito una expectativa de texto en `e2e/sesion.spec.js` cambiando `'Bienvenido de nuevo'` por `'Bienvenido de nuevo (prueba retenida)'`. Al llegar a `main`, `Calidad` y `Tests` pasaron en verde, pero fallaron tanto `Pruebas de extremo a extremo con Playwright` ([run #46732931465](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/actions/runs/46732931465)) como `E2E desplegado` ([run #46732966544](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/actions/runs/46732966544)). En Vercel, el nuevo despliegue quedó bloqueado como **`Checks Failed`** en **`Production Staged`** (con 2 checks verdes y 2 fallidos, sin asignarse a `sportlog-ccruper.vercel.app`), mientras que al abrir `https://sportlog-ccruper.vercel.app/` la aplicación pública seguía sirviendo intacta la versión anterior (`HTTP 200`, `"Bienvenido de nuevo"`). Tras recoger la evidencia, se revirtió la línea en `e2e/sesion.spec.js` en la PR final para devolver todo el pipeline a verde y promover la versión `v1.0`.
+
+![Despliegue retenido en Vercel por fallo de checks](img/vercel-retenido.png)
+
+### El camino de un cambio
+
+1. **Desarrollo en rama y apertura de Pull Request:** cada cambio nace en una rama propia desde `main` y se sube a GitHub para abrir una Pull Request hacia `main`.
+2. **Integración continua en la PR (`ci.yml`):** GitHub Actions ejecuta en cascada `Calidad` (ESLint + Prettier) → `Tests` (Vitest + cobertura ≥ 90 %) → `E2E` (Playwright contra `serve`). Si falla algún paso, se detienen los siguientes y se corrige en la misma rama.
+3. **Vista previa y `E2E desplegado` (`despliegue.yml`):** en paralelo, Vercel construye con `npm run build` la carpeta `dist/` en una URL temporal de vista previa, la comenta en la PR y notifica a GitHub (`deployment_status`), disparando `E2E desplegado` contra esa vista previa real.
+4. **Fusión a `main` y retención previa a producción:** solo cuando todas las comprobaciones de la PR están en verde se fusiona con Merge Commit. En `main` vuelven a ejecutarse `ci.yml` y `E2E desplegado` (vía `repository_dispatch` sobre el despliegue `Production Staged`). Vercel retiene la versión nueva sin tocar `sportlog-ccruper.vercel.app` hasta que los 4 *Deployment Checks* confirman el verde; si algo falla, los usuarios siguen viendo la última versión estable.
+5. **Etiqueta y Release (`release.yml`):** al crear y subir un *tag* como `v1.0`, GitHub ejecuta `Comprobar` → `Humo` (contra `https://sportlog-ccruper.vercel.app`) → `Release`, adjuntando `v1.0.zip` generado a partir de `dist/`.
 
 ## Organización del trabajo
 
@@ -459,7 +484,7 @@ Para dar una tarea por terminada en el tablero y poder fusionar su rama a main:
 - [x] La funcionalidad está probada con Vitest (`npm test` / `npm run coverage` ≥ 90 %) y con Playwright (`npm run e2e`) en verde.
 - [x] No se utilizan librerías de terceros en JavaScript ni APIs remotas.
 - [x] Se comprueba la seguridad de sesión y los permisos de usuario/administrador.
-- [x] La Pull Request en GitHub tiene el workflow de integración continua en verde.
+- [x] La Pull Request en GitHub tiene el workflow de integración continua en verde y, en despliegue continuo, pasa `E2E desplegado`.
 
 ### Sprints
 
@@ -467,7 +492,7 @@ Para dar una tarea por terminada en el tablero y poder fusionar su rama a main:
 |--------|-------|-------------|-----------|
 | 1 | `v0.1` | Gestión de usuarios en `localStorage`, roles (`administrador` para el primer usuario), resumen SHA-256 (`js/clave.js`), control de sesión en `sessionStorage`, avisos por `CustomEvent`, formularios de registro y login con validaciones en tiempo real y anti-doble envío, suite de 74 tests unitarios y workflow de CI (Calidad + Tests). | La modularización en ES Modules con inyección de dependencias (`AlmacenFalso`) ha permitido alcanzar más de un 90% de cobertura sin tocar el navegador. Fue clave entender el asincronismo de la Web Crypto API y resolver las condiciones de carrera con banderas de estado en el formulario. Para el Sprint 2 planificaremos con mayor antelación el modelado de la entidad y la paginación. |
 | 2 | `v0.2` | Entidad deportiva en `localStorage` aislada por usuario, validadores con regex y reglas fisiológicas, paginación pura sincronizada con URL, ficha con campo condicional y grupo dinámico (1–5), validación en tiempo real en captura/burbuja en los 3 formularios, listado con *debounce* y `<dialog>`, zona de administración de roles, tests de integración en `happy-dom`, cobertura ≥ 90 %, recorridos E2E con Playwright y pipeline CI completo de 3 trabajos (`Calidad` → `Tests` → `E2E`). | Centralizar la validación en `js/validacion-formularios.js` usando `blur` en captura y `data-validar` evitó duplicar lógica en los 3 formularios, aunque las pruebas de integración sobre HTML real destaparon sutiles diferencias como el falso `stepMismatch` de `happy-dom` con `step="0.01"`. Completar la pirámide (203 unitarios + 11 integración + 2 E2E) con un `97,76 %` de cobertura en funciones puras da una base muy sólida para afrontar el despliegue continuo en Vercel en el Sprint 3. |
-| 3 | `v1.0` | Despliegue en producción con Vercel, pruebas de extremo a extremo contra lo desplegado, prueba de humo y Release. | *(Pendiente)* |
+| 3 | `v1.0` | Despliegue automático en Vercel con *Deployment Checks* (`Calidad`, `Tests`, `E2E`, `E2E desplegado`), corrección de condición de carrera por latencia en `ficha.js`/`ayudas.js`, workflow `despliegue.yml` (`deployment_status` + `repository_dispatch`), prueba de humo `e2e/humo.spec.js`, workflow `release.yml` validado con `v0.9` y `v1.0`, demostración de versión retenida, JSDoc completo (`npm run docs`), blog y evidencias. | Probar contra una URL real en Vercel sacó a la luz fallos invisibles en local: la latencia de carga de los módulos ES frente a la velocidad de Playwright en `ficha.html`, la diferencia entre `serve` con `cleanUrls: false` (`/index.html`) y Vercel, y el bloqueo mutuo entre *Deployment Checks* y `deployment_status` en producción resuelto con `repository_dispatch`. El resultado es una cadena completa donde nada roto llega a los usuarios y la Definición de Hecho se ha cumplido al 100 %. |
 
 **Tablero de Trello:**
 https://trello.com/invite/b/6aec9ce9063c16b7c0047ea8/ATTI178831c6a60f25f26ec0e00a2054500d26E02A60/dwec-sportlog
@@ -505,5 +530,11 @@ El archivo `.gitignore` excluye `node_modules/`, `dist/`, `docs/`, `coverage/`, 
 | `sprint-2-integracion` | Tests de integración de páginas y umbral de cobertura (S2-09) | [#21](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/21) |
 | `sprint-2-e2e` | Recorridos End-to-End con Playwright (S2-10) | [#22](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/22) |
 | `sprint-2-cierre` | Pipeline CI Paso 2, blog, documentación y cierre de Sprint 2 (S2-11) | [#23](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/23) |
+| `sprint-3-despliegue` | Corrección latencia en ficha/E2E y workflow `despliegue.yml` (S3-02) | [#24](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/24) |
+| `sprint-3-release` | Prueba de humo `e2e/humo.spec.js` y workflow `release.yml` (S3-03) | [#25](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/25) |
+| `sprint-3-despliegue-prod` | Soporte `repository_dispatch` en `despliegue.yml` para producción (S3-02) | [#26](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/26) |
+| `sprint-3-jsdoc` | JSDoc completo (`npm run docs`) y captura `img/pr-comprobaciones.png` (S3-04) | [#27](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/27) |
+| `sprint-3-simulacion-retenido` | Simulación intencionada de fallo E2E para evidenciar versión retenida (S3-04) | [#28](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/28) |
+| `sprint-3-cierre` | Reversión de prueba retenida, evidencias, blog, README y cierre `v1.0` (S3-04) | [#29](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/29) |
 
-**Versión de entrega actual:** `v0.2`
+**Versión de entrega actual:** `v1.0`

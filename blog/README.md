@@ -55,3 +55,41 @@ Otro concepto fundamental ha sido distinguir los **tres niveles de la pirámide 
 - **Extremo a extremo (Playwright):** arrancan la web servida con `serve` en Chromium real y verifican recorridos completos de usuario (`registro` -> `usuarios` -> `cerrar sesión` -> `login` y ciclo completo de `CRUD` sobreviviendo a `page.reload()`).
 
 Finalmente, en `ci.yml` comprendimos el valor de `needs` y `concurrency`: encadenar `Calidad -> Tests -> E2E` evita instalar Chromium y ejecutar Playwright si ya ha fallado ESLint o el umbral de cobertura, mientras que `concurrency` con `cancel-in-progress: true` agrupado por `${{ github.workflow }}-${{ github.ref }}` cancela ejecuciones obsoletas cuando se suben commits seguidos en una misma rama.
+
+## 01/12/2026 · Sprint 3 · Despliegue continuo en Vercel, condiciones de carrera por latencia y `repository_dispatch` en producción
+
+### Dificultades y cómo las resolví
+
+La primera dificultad apareció al lanzar nuestras pruebas de extremo a extremo contra la URL real desplegada en Vercel (`BASE_URL=https://sportlog-ccruper.vercel.app npm run e2e`). Aunque en local todo pasaba en verde, contra la red real `e2e/crud.spec.js` fallaba en el bloque condicional de competición. Al depurar el orden temporal, vimos que Playwright llegaba a `ficha.html` y marcaba `#es-competicion` antes de que el módulo ES `js/paginas/ficha.js` terminara de descargarse e inicializarse; al ejecutarse después `iniciarFicha()`, llamaba a `actualizarCampoCondicional(false)` ignorando que la casilla ya estaba marcada y dejando `#nombre-competicion` oculto y deshabilitado. Lo resolvimos doblemente: en `js/paginas/ficha.js` leemos `Boolean(checkCompeticion?.checked)` al arrancar, y en `e2e/ayudas.js` esperamos a que la primera fila dinámica (`Ejercicio *`) sea visible antes de rellenar la ficha.
+
+La segunda dificultad surgió al escribir la prueba de humo `e2e/humo.spec.js` navegando inicialmente a `/`. Contra Vercel funcionaba, pero en local con `serve` fallaba mostrando el listado de archivos del directorio (`"Files within ..."`). El motivo estaba en `serve.json`, que define `"cleanUrls": false` para no perder los parámetros `?id=...` de `ficha.html` y provoca que `serve` no sirva automáticamente `index.html` en `/`. Cambiar la navegación a `page.goto('/index.html')` resolvió el problema en ambos entornos.
+
+La tercera dificultad fue el bloqueo mutuo en `main` entre los *Deployment Checks* de Vercel y el evento `deployment_status`. En las Pull Requests, Vercel enviaba `deployment_status: success` al terminar la vista previa y `E2E desplegado` se ejecutaba sin problema; sin embargo, al fusionar a `main`, Vercel dejaba el despliegue retenido en `Production Staged` (`Waiting for checks to complete`) esperando a `E2E desplegado`, pero sin emitir `deployment_status: success` hasta que los checks aprobaran. La solución fue activar `repository_dispatch Events` en Vercel y escuchar ambos eventos en `.github/workflows/despliegue.yml`: `deployment_status` para las vistas previas y `repository_dispatch` (`vercel.deployment.ready` en `environment == 'production'`) para probar el despliegue `Production Staged` antes de que Vercel lo promueva a `sportlog-ccruper.vercel.app`.
+
+Por último, al ejecutar `npm run docs` descubrimos que JSDoc 4 rechazaba tipos estilo TypeScript en línea dentro de `@returns` (como `error?: string` o `=> boolean`). Refactorizamos esos retornos extrayendo bloques `@typedef` con propiedades opcionales entre corchetes (`[error]`) y completamos `@event`, `@fires`, `@listens`, `@example` y los requisitos HTML en todos los módulos.
+
+### Problemas conceptuales
+
+Un concepto esencial de este sprint ha sido entender la diferencia entre una **vista previa** (*Preview*), un despliegue **retenido antes de publicar** (*Production Staged*) y la **URL de producción** (`https://sportlog-ccruper.vercel.app`). Cada Pull Request recibe una URL aislada donde se puede probar exactamente la carpeta `dist/` compilada sin afectar a ningún usuario. En `main`, en cambio, Vercel construye la nueva versión en una URL interna temporal y solo actualiza el alias público de producción cuando los 4 *Deployment Checks* (`Calidad`, `Tests`, `E2E` y `E2E desplegado`) están en verde:
+
+```yaml
+# .github/workflows/despliegue.yml
+on:
+  deployment_status:
+  repository_dispatch:
+    types:
+      - vercel.deployment.ready
+
+jobs:
+  e2e-desplegado:
+    name: E2E desplegado
+    if: >-
+      (github.event_name == 'deployment_status' &&
+        github.event.deployment_status.state == 'success') ||
+      (github.event_name == 'repository_dispatch' &&
+        github.event.client_payload.environment == 'production')
+```
+
+De este modo comprobamos prácticamente la diferencia entre `deployment_status` (que notifica el resultado del despliegue en GitHub Deployments) y `repository_dispatch` (`vercel.deployment.ready`, pensado precisamente para lanzar validaciones contra un despliegue recién construido pero todavía retenido en `Production Staged`).
+
+Otro concepto clave ha sido distinguir la **prueba de humo** (`e2e/humo.spec.js`) de la suite E2E completa dentro de `release.yml`. Cuando se sube un *tag* (`v0.9`, `v1.0`), la web de producción ya ha pasado las pruebas completas antes de publicarse; `Humo` solo necesita confirmar en pocos segundos que el dominio público responde y carga el formulario de acceso antes de empaquetar `dist/` y crear la Release adjuntando `${{ github.ref_name }}.zip` con `GH_TOKEN: ${{ github.token }}`.
