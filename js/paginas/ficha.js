@@ -1,16 +1,25 @@
 /**
- * Controlador de la página de alta y edición de entrenamientos (ficha.html).
+ * Controlador de la página de alta y edición de entrenamientos (`ficha.html`).
  * Cumple con los Requisitos 13, 17 y 20 del Sprint 2:
- * - Modo alta (ficha.html) y modo edición (ficha.html?id=...).
+ * - Modo alta (`ficha.html`) y modo edición (`ficha.html?id=...`).
  * - Protección de ruta privada y cabecera de usuario.
- * - Campo condicional: casilla ¿Competición oficial? activa/desactiva y muestra/oculta (hidden y disabled).
+ * - Campo condicional: casilla ¿Competición oficial? activa/desactiva y muestra/oculta (`hidden` y `disabled`).
  * - Duración flexible: medición en horas y minutos con conversión matemática a minutos totales.
- * - Grupo dinámico de ejercicios desde <template>: ids únicos, etiquetas (htmlFor), cajas de error,
- *   límites mínimo (1) y máximo (5) con botones desactivados en extremos, y delegación de eventos (closest).
- * - Lectura y normalización de arrays de ejercicios con FormData.getAll().
- * - Atributo dinámico de fecha max puesto por código (fecha de hoy).
+ * - Grupo dinámico de ejercicios desde `<template>`: ids únicos, etiquetas (`htmlFor`), cajas de error,
+ *   límites mínimo (1) y máximo (5) con botones desactivados en extremos, y delegación de eventos (`closest`).
+ * - Lectura y normalización de arrays de ejercicios con `FormData.getAll()`.
+ * - Atributo dinámico de fecha `max` puesto por código (fecha de hoy).
  * - Al editar, rellenado automático de todos los datos y ejercicios.
  * - Redirección con aviso tras guardar o si el id solicitado no existe.
+ *
+ * Elementos HTML requeridos en `ficha.html`:
+ * - Cabecera privada (`#sesion-usuario`, `#sesion-rol`, `#sesion-avatar`, `#menu-usuarios`, `#btn-cerrar-sesion`)
+ *   y `#contenedor-avisos` (`role="status"`).
+ * - `#titulo-ficha`, `#formulario-ficha` (`novalidate`), `#titulo-sesion`, `#disciplina`, `#fecha`,
+ *   `#duracion-horas`, `#duracion-minutos`, `#duracion`, `#duracion-total-texto`, `#distancia`,
+ *   `#frecuencia-cardiaca`, `#calorias`, `#esfuerzo-rpe`, `#valor-rpe`, `#notas`, `#btn-guardar-ficha`.
+ * - Bloque condicional `#es-competicion`, `#campo-condicional-competicion`, `#nombre-competicion`, `#dorsal`.
+ * - Grupo dinámico `#btn-anadir-ejercicio`, `#contenedor-ejercicios` y `<template id="plantilla-ejercicio">`.
  *
  * @module paginas/ficha
  */
@@ -41,14 +50,19 @@ const TEXTOS_RPE = {
 };
 
 /**
- * Inicializa el comportamiento de la página ficha.html.
+ * Inicializa el comportamiento de la página `ficha.html`.
  *
- * @param {Object} [opciones={}]
- * @param {Document} [opciones.documento=document]
- * @param {Storage} [opciones.almacenSesion=sessionStorage]
- * @param {Storage} [opciones.almacenEntrenamientos=localStorage]
- * @param {Function} [opciones.navegar]
- * @param {Location|Object} [opciones.ubicacion]
+ * @param {Object} [opciones={}] Dependencias inyectables de navegador y almacenamiento.
+ * @param {Document} [opciones.documento=document] Documento DOM.
+ * @param {Storage} [opciones.almacenSesion=sessionStorage] Almacén de sesión activa.
+ * @param {Storage} [opciones.almacenEntrenamientos=localStorage] Almacén de entrenamientos.
+ * @param {Function} [opciones.navegar] Función de navegación.
+ * @param {Location|Object} [opciones.ubicacion] Objeto de ubicación para leer `?id=`.
+ * @listens HTMLInputElement#input
+ * @listens HTMLInputElement#change
+ * @listens HTMLElement#click
+ * @listens HTMLFormElement#submit
+ * @fires aviso
  */
 export function iniciarFicha({
   documento = document,

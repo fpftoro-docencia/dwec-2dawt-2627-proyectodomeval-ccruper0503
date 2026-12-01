@@ -6,6 +6,25 @@
  */
 
 /**
+ * Resultado estándar devuelto por los validadores de SportLog.
+ *
+ * @typedef {Object} ResultadoValidacion
+ * @property {boolean} valido Indica si el valor supera la validación.
+ * @property {string} [error] Mensaje descriptivo en caso de error.
+ */
+
+/**
+ * Desglose de requisitos de seguridad de la contraseña.
+ *
+ * @typedef {Object} EstadoRequisitosClave
+ * @property {boolean} tieneLongitud Al menos 8 caracteres.
+ * @property {boolean} tieneMinuscula Contiene al menos una minúscula Unicode.
+ * @property {boolean} tieneMayuscula Contiene al menos una mayúscula Unicode.
+ * @property {boolean} tieneCifra Contiene al menos un dígito decimal.
+ * @property {boolean} esValida Cumple los cuatro requisitos anteriores.
+ */
+
+/**
  * Expresión regular para el nombre de usuario:
  * Entre 3 y 15 caracteres alfanuméricos y guiones bajos.
  */
@@ -27,7 +46,10 @@ export const REGEX_CIFRA = /\d/;
  * Valida el formato del nombre de usuario.
  *
  * @param {string} nombre Nombre de usuario a validar.
- * @returns {{ valido: boolean, error?: string }}
+ * @returns {ResultadoValidacion} Resultado de validación.
+ * @example
+ * validarNombreUsuario('atleta_2026'); // { valido: true }
+ * validarNombreUsuario('ab'); // { valido: false, error: '...' }
  */
 export function validarNombreUsuario(nombre) {
   if (!nombre || typeof nombre !== 'string') {
@@ -50,7 +72,9 @@ export function validarNombreUsuario(nombre) {
  * Valida el formato del correo electrónico.
  *
  * @param {string} correo Correo electrónico a validar.
- * @returns {{ valido: boolean, error?: string }}
+ * @returns {ResultadoValidacion} Resultado de validación.
+ * @example
+ * validarCorreo('ana@sportlog.es'); // { valido: true }
  */
 export function validarCorreo(correo) {
   if (!correo || typeof correo !== 'string') {
@@ -66,14 +90,10 @@ export function validarCorreo(correo) {
 /**
  * Comprueba individualmente cada uno de los requisitos de la contraseña.
  *
- * @param {string} clave Contraseña a evaluar.
- * @returns {{
- *   tieneLongitud: boolean,
- *   tieneMinuscula: boolean,
- *   tieneMayuscula: boolean,
- *   tieneCifra: boolean,
- *   esValida: boolean
- * }}
+ * @param {string} [clave=''] Contraseña a evaluar.
+ * @returns {EstadoRequisitosClave} Estado de cumplimiento por requisito.
+ * @example
+ * comprobarRequisitosClave('Clave123').esValida; // true
  */
 export function comprobarRequisitosClave(clave = '') {
   const tieneLongitud = typeof clave === 'string' && clave.length >= 8;
@@ -94,8 +114,10 @@ export function comprobarRequisitosClave(clave = '') {
 /**
  * Valida la contraseña completa para el formulario.
  *
- * @param {string} clave
- * @returns {{ valido: boolean, error?: string }}
+ * @param {string} clave Contraseña introducida.
+ * @returns {ResultadoValidacion} Resultado de validación.
+ * @example
+ * validarClave('Password123'); // { valido: true }
  */
 export function validarClave(clave) {
   if (!clave || typeof clave !== 'string') {
@@ -125,7 +147,9 @@ export function validarClave(clave) {
  *
  * @param {string} clave Contraseña original.
  * @param {string} repeticion Contraseña repetida.
- * @returns {{ valido: boolean, error?: string }}
+ * @returns {ResultadoValidacion} Resultado de validación.
+ * @example
+ * validarRepeticionClave('Password123', 'Password123'); // { valido: true }
  */
 export function validarRepeticionClave(clave, repeticion) {
   if (!repeticion) {
@@ -140,8 +164,10 @@ export function validarRepeticionClave(clave, repeticion) {
 /**
  * Valida la aceptación de los términos y condiciones.
  *
- * @param {boolean} aceptado
- * @returns {{ valido: boolean, error?: string }}
+ * @param {boolean} aceptado Estado de la casilla de aceptación.
+ * @returns {ResultadoValidacion} Resultado de validación.
+ * @example
+ * validarTerminos(true); // { valido: true }
  */
 export function validarTerminos(aceptado) {
   if (!aceptado) {

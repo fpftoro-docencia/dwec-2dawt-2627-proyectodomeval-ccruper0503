@@ -1,6 +1,12 @@
 /**
- * Controlador de la página de registro de usuarios (registro.html).
+ * Controlador de la página de registro de usuarios (`registro.html`).
  * Cumple con el Requisito 5 del Sprint 1.
+ *
+ * Elementos HTML requeridos en `registro.html`:
+ * - `#contenedor-avisos` (`role="status"`) para notificaciones.
+ * - `#formulario-registro` (`novalidate`) con `#nombre-usuario`, `#correo`, `#clave`,
+ *   `#repetir-clave`, `#terminos` y `#btn-registro`.
+ * - Indicadores en vivo `#req-longitud`, `#req-minuscula`, `#req-mayuscula` y `#req-cifra`.
  *
  * @module paginas/registro
  */
@@ -12,13 +18,16 @@ import { validarNombreUsuario, comprobarRequisitosClave } from '../validadores.j
 import { iniciarValidacionFormulario } from '../validacion-formularios.js';
 
 /**
- * Inicializa la página de registro.
+ * Inicializa la página de registro (`registro.html`).
  *
- * @param {Object} [opciones={}]
+ * @param {Object} [opciones={}] Dependencias inyectables de navegador y almacenamiento.
  * @param {Document} [opciones.documento=document] Documento DOM.
  * @param {Storage} [opciones.almacenUsuarios=localStorage] Almacén para usuarios.
  * @param {Storage} [opciones.almacenSesion=sessionStorage] Almacén para sesión.
  * @param {Function} [opciones.navegar] Función para redirigir.
+ * @listens HTMLInputElement#input
+ * @listens HTMLFormElement#submit
+ * @fires aviso
  */
 export function iniciarRegistro({
   documento = document,

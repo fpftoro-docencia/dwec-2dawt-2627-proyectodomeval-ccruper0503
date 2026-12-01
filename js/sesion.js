@@ -7,6 +7,14 @@
 
 import { guardarAvisoParaSiguientePagina } from './avisos.js';
 
+/**
+ * Datos de sesión activa persistidos en `sessionStorage`.
+ *
+ * @typedef {Object} DatosSesion
+ * @property {string} nombreUsuario Nombre del deportista autenticado.
+ * @property {'administrador'|'usuario'} rol Rol del usuario en la pestaña actual.
+ */
+
 export const CLAVE_ALMACEN_SESION = 'sportlog_sesion';
 export const ROL_ADMINISTRADOR = 'administrador';
 export const ROL_USUARIO = 'usuario';
@@ -16,7 +24,7 @@ export const ROL_USUARIO = 'usuario';
  * Resiliente a fallos: devuelve null si no hay sesión o si el JSON está corrupto.
  *
  * @param {Storage} [almacen=sessionStorage] Almacenamiento a consultar.
- * @returns {Object|null} Objeto con { nombreUsuario, rol } o null.
+ * @returns {DatosSesion|null} Sesión activa o null si no existe.
  */
 export function obtenerSesion(almacen = sessionStorage) {
   try {
@@ -37,7 +45,7 @@ export function obtenerSesion(almacen = sessionStorage) {
 /**
  * Inicia la sesión activa guardando el nombre de usuario y su rol.
  *
- * @param {Object} usuario Objeto con al menos { nombreUsuario, rol }.
+ * @param {DatosSesion} usuario Objeto con `nombreUsuario` y `rol`.
  * @param {Storage} [almacen=sessionStorage] Almacenamiento donde guardar la sesión.
  */
 export function iniciarSesion(usuario, almacen = sessionStorage) {
@@ -130,13 +138,15 @@ export function protegerPaginaAdmin(
 
 /**
  * Configura los elementos visuales de la cabecera compartida en las páginas privadas:
+ * - Requiere en el HTML `#sesion-usuario`, `#sesion-rol`, `#sesion-avatar`, `#menu-usuarios` y `#btn-cerrar-sesion`.
  * - Inserta el nombre del deportista, avatar y rol.
- * - Muestra el enlace a 'Usuarios' si es administrador (removiendo el atributo hidden).
- * - Asocia el evento click al botón 'Cerrar sesión'.
+ * - Muestra el enlace a 'Usuarios' si es administrador (removiendo el atributo `hidden`).
+ * - Asocia el evento `click` al botón 'Cerrar sesión'.
  *
  * @param {Document} [documento=document] Documento actual.
  * @param {Storage} [almacen=sessionStorage] Almacenamiento de sesión.
  * @param {Function} [navegar=(url) => location.replace(url)] Función de navegación tras cerrar sesión.
+ * @listens HTMLElement#click
  */
 export function configurarCabeceraPrivada(
   documento = document,

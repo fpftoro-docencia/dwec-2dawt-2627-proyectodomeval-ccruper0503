@@ -1,13 +1,22 @@
 /**
- * Controlador de la página de administración de usuarios (usuarios.html).
+ * Controlador de la página de administración de usuarios (`usuarios.html`).
  * Cumple con los Requisitos 7, 16 y 18:
- * - Protección exclusiva para administradores (protegerPaginaAdmin).
+ * - Protección exclusiva para administradores (`protegerPaginaAdmin`).
  * - Cabecera privada con datos del usuario activo.
- * - Listado renderizado desde <template> sin innerHTML ni estilos en línea.
- * - Buscador con debounce insensible a mayúsculas y tildes, y filtro por rol.
- * - Paginación compartida con sincronización en URL (?pagina=X).
- * - Cambio de roles con confirmación en <dialog> nativo y protección para que
+ * - Listado renderizado desde `<template>` sin `innerHTML` ni estilos en línea.
+ * - Buscador con *debounce* insensible a mayúsculas y tildes, y filtro por rol.
+ * - Paginación compartida con sincronización en URL (`?pagina=X`).
+ * - Cambio de roles con confirmación en `<dialog>` nativo y protección para que
  *   el administrador actual no pueda quitarse su propio rol ni dejar 0 admins.
+ *
+ * Elementos HTML requeridos en `usuarios.html`:
+ * - Cabecera privada (`#sesion-usuario`, `#sesion-rol`, `#sesion-avatar`, `#menu-usuarios`, `#btn-cerrar-sesion`)
+ *   y `#contenedor-avisos` (`role="status"`).
+ * - KPIs `#kpi-total-usuarios`, `#kpi-admins-usuarios` y contador `#contador-usuarios`.
+ * - Filtros y buscador `#campo-buscar-usuarios`, `#filtros-rol-usuarios`, botones `.pill-filtro`.
+ * - Tabla `#cuerpo-tabla-usuarios`, `<template id="plantilla-fila-usuario">`, `#panel-vacio-usuarios`.
+ * - Paginación `#paginacion-usuarios`, `#resumen-paginacion-usuarios`, `#lista-paginacion-usuarios`.
+ * - Diálogo `#dialogo-confirmar-rol`, `#dialogo-rol-descripcion`, `#btn-confirmar-rol`, `#btn-cancelar-rol`.
  *
  * @module paginas/usuarios
  */
@@ -32,6 +41,8 @@ export const RETRASO_BUSQUEDA_DEFECTO = 250;
  *
  * @param {string} texto Texto de entrada.
  * @returns {string} Texto normalizado para comparaciones.
+ * @example
+ * normalizarTexto('Pérez'); // 'perez'
  */
 export function normalizarTexto(texto) {
   return String(texto || '')
@@ -49,6 +60,8 @@ export function normalizarTexto(texto) {
  * @param {string} [filtros.termino=''] Texto de búsqueda.
  * @param {string} [filtros.filtroRol='todos'] Rol seleccionado ('todos', 'administrador', 'usuario').
  * @returns {Array<Object>} Lista filtrada de usuarios.
+ * @example
+ * filtrarUsuarios([{ nombreUsuario: 'ana', correo: 'a@s.es', rol: 'usuario' }], { termino: 'ana' });
  */
 export function filtrarUsuarios(usuarios, { termino = '', filtroRol = 'todos' } = {}) {
   const lista = Array.isArray(usuarios) ? usuarios : [];
@@ -260,7 +273,7 @@ function aplicarCambioRol({ nombreObjetivo, almacenUsuarios, almacenSesion, orig
 }
 
 /**
- * Inicializa la página de administración de usuarios.
+ * Inicializa la página de administración de usuarios (`usuarios.html`).
  *
  * @param {Object} [opciones={}] Dependencias inyectables.
  * @param {Document} [opciones.documento=document] Documento DOM.
@@ -271,6 +284,9 @@ function aplicarCambioRol({ nombreObjetivo, almacenUsuarios, almacenSesion, orig
  * @param {History|null} [opciones.historia] Objeto History para replaceState.
  * @param {number} [opciones.porPagina=ELEMENTOS_POR_PAGINA_DEFECTO] Usuarios por página.
  * @param {number} [opciones.retrasoDebounce=RETRASO_BUSQUEDA_DEFECTO] Retraso del buscador en ms.
+ * @listens HTMLInputElement#input
+ * @listens HTMLElement#click
+ * @fires aviso
  */
 export function iniciarUsuarios({
   documento = document,

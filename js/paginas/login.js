@@ -1,6 +1,10 @@
 /**
- * Controlador de la página de inicio de sesión (index.html).
+ * Controlador de la página de inicio de sesión (`index.html`).
  * Cumple con el Requisito 6 del Sprint 1 (Actividad S1-07).
+ *
+ * Elementos HTML requeridos en `index.html`:
+ * - `#contenedor-avisos` (`role="status"`) para alertas accesibles.
+ * - `#formulario-login` (`novalidate`) con `#nombre-usuario`, `#clave` y `#btn-login`.
  *
  * @module paginas/login
  */
@@ -11,13 +15,15 @@ import { iniciarSesion, haySesion } from '../sesion.js';
 import { iniciarValidacionFormulario } from '../validacion-formularios.js';
 
 /**
- * Inicializa la página de inicio de sesión.
+ * Inicializa la página de inicio de sesión (`index.html`).
  *
- * @param {Object} [opciones={}]
+ * @param {Object} [opciones={}] Dependencias inyectables de navegador y almacenamiento.
  * @param {Document} [opciones.documento=document] Documento DOM.
  * @param {Storage} [opciones.almacenUsuarios=localStorage] Almacén de usuarios.
  * @param {Storage} [opciones.almacenSesion=sessionStorage] Almacén de sesión activa.
  * @param {Function} [opciones.navegar] Función para redireccionar.
+ * @listens HTMLFormElement#submit
+ * @fires aviso
  */
 export function iniciarLogin({
   documento = document,

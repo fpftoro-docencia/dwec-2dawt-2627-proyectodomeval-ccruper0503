@@ -7,6 +7,26 @@
 
 import { resumirClave } from './clave.js';
 
+/**
+ * Registro completo de usuario almacenado en `localStorage`.
+ *
+ * @typedef {Object} UsuarioRegistrado
+ * @property {string} nombreUsuario Nombre identificador único del deportista.
+ * @property {string} correo Correo electrónico normalizado en minúsculas.
+ * @property {string} clave Hash SHA-256 hexadecimal de la contraseña.
+ * @property {'administrador'|'usuario'} rol Rol asignado dentro de la aplicación.
+ * @property {string} creadoEn Fecha de alta en formato ISO 8601.
+ */
+
+/**
+ * Datos públicos del usuario autenticado devueltos tras verificar credenciales.
+ *
+ * @typedef {Object} UsuarioAutenticado
+ * @property {string} nombreUsuario Nombre identificador del deportista.
+ * @property {string} correo Correo electrónico.
+ * @property {'administrador'|'usuario'} rol Rol del usuario.
+ */
+
 export const CLAVE_ALMACEN_USUARIOS = 'sportlog_usuarios';
 export const ROL_ADMINISTRADOR = 'administrador';
 export const ROL_USUARIO = 'usuario';
@@ -14,10 +34,10 @@ export const ROL_USUARIO = 'usuario';
 /**
  * Obtiene la lista completa de usuarios registrados en el almacenamiento.
  * Si el almacén está vacío o los datos guardados están estropeados (JSON corrupto),
- * devuelve un array vacío [] de forma segura.
+ * devuelve un array vacío `[]` de forma segura.
  *
  * @param {Storage} [almacen=localStorage] Almacenamiento a consultar (por defecto localStorage).
- * @returns {Array<Object>} Lista de usuarios registrados.
+ * @returns {Array<UsuarioRegistrado>} Lista de usuarios registrados.
  */
 export function obtenerUsuarios(almacen = localStorage) {
   try {
@@ -47,7 +67,7 @@ export function guardarUsuarios(usuarios, almacen = localStorage) {
  *
  * @param {string} nombreUsuario Nombre a buscar.
  * @param {Storage} [almacen=localStorage] Almacenamiento a consultar.
- * @returns {Object|null} El usuario encontrado o null si no existe.
+ * @returns {UsuarioRegistrado|null} El usuario encontrado o null si no existe.
  */
 export function buscarUsuarioPorNombre(nombreUsuario, almacen = localStorage) {
   if (!nombreUsuario) {
@@ -80,7 +100,7 @@ export function existeUsuario(nombreUsuario, almacen = localStorage) {
  * @param {string} datos.correo Correo electrónico.
  * @param {string} datos.clave Contraseña en texto plano.
  * @param {Storage} [almacen=localStorage] Almacenamiento donde guardar.
- * @returns {Promise<Object>} El usuario registrado con su hash y rol.
+ * @returns {Promise<UsuarioRegistrado>} El usuario registrado con su hash y rol.
  * @throws {Error} Si el nombre de usuario ya existe.
  */
 export async function registrarUsuario({ nombreUsuario, correo, clave }, almacen = localStorage) {
@@ -117,7 +137,7 @@ export async function registrarUsuario({ nombreUsuario, correo, clave }, almacen
  * @param {string} identificador Nombre de usuario o correo.
  * @param {string} clave Contraseña en texto plano.
  * @param {Storage} [almacen=localStorage] Almacenamiento a consultar.
- * @returns {Promise<Object|null>} El usuario autenticado (sin su hash) o null si falla.
+ * @returns {Promise<UsuarioAutenticado|null>} El usuario autenticado (sin su hash) o null si falla.
  */
 export async function verificarCredenciales(identificador, clave, almacen = localStorage) {
   if (!identificador || !clave) {

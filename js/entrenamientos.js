@@ -9,6 +9,38 @@
  * @module entrenamientos
  */
 
+/**
+ * Elemento individual del bloque dinámico de ejercicios de una sesión.
+ *
+ * @typedef {Object} EjercicioEntrenamiento
+ * @property {string} nombre Nombre del ejercicio o intervalo.
+ * @property {string} detalle Series, repeticiones y carga opcional (ej. `4x12@80kg`).
+ */
+
+/**
+ * Sesión deportiva almacenada por usuario en `localStorage`.
+ *
+ * @typedef {Object} Entrenamiento
+ * @property {string} id Identificador UUID v4 único.
+ * @property {string} titulo Título descriptivo de la sesión.
+ * @property {string} disciplina Clave de disciplina (`running`, `fuerza`, etc.).
+ * @property {string} fecha Fecha de la sesión (`YYYY-MM-DD`).
+ * @property {number} duracion Duración total en minutos.
+ * @property {number} [duracionHoras] Horas completas introducidas en la ficha.
+ * @property {number} [duracionMinutos] Minutos adicionales introducidos en la ficha.
+ * @property {number|null} [distancia] Distancia en kilómetros o null.
+ * @property {number|null} [frecuenciaCardiaca] Pulso medio en ppm o null.
+ * @property {number|null} [calorias] Gasto calórico estimado o null.
+ * @property {number} [esfuerzoRpe] Esfuerzo percibido (1-10).
+ * @property {boolean} [esCompeticion] Indica si fue competición oficial.
+ * @property {string|null} [nombreCompeticion] Nombre del evento si `esCompeticion` es true.
+ * @property {string|null} [dorsal] Dorsal o posición si `esCompeticion` es true.
+ * @property {Array<EjercicioEntrenamiento>} [ejercicios] Lista de ejercicios asociados.
+ * @property {string} [notas] Observaciones del atleta.
+ * @property {string} creadoEn Fecha de creación ISO 8601.
+ * @property {string} [modificadoEn] Fecha de última edición ISO 8601.
+ */
+
 export const PREFIJO_ALMACEN_ENTRENAMIENTOS = 'sportlog_entrenamientos_';
 
 /**
@@ -16,6 +48,8 @@ export const PREFIJO_ALMACEN_ENTRENAMIENTOS = 'sportlog_entrenamientos_';
  *
  * @param {string} nombreUsuario Nombre del usuario propietario.
  * @returns {string} Clave en el almacenamiento.
+ * @example
+ * obtenerClaveEntrenamientos('Ana'); // 'sportlog_entrenamientos_ana'
  */
 export function obtenerClaveEntrenamientos(nombreUsuario) {
   const normalizado = (nombreUsuario || '').trim().toLowerCase();
@@ -28,7 +62,7 @@ export function obtenerClaveEntrenamientos(nombreUsuario) {
  *
  * @param {string} nombreUsuario Nombre del usuario.
  * @param {Storage} [almacen=localStorage] Almacén a consultar.
- * @returns {Array<Object>} Lista de entrenamientos del usuario.
+ * @returns {Array<Entrenamiento>} Lista de entrenamientos del usuario.
  */
 export function obtenerEntrenamientos(nombreUsuario, almacen = localStorage) {
   if (!nombreUsuario) {
@@ -68,7 +102,7 @@ export function guardarEntrenamientos(nombreUsuario, entrenamientos, almacen = l
  * @param {string} nombreUsuario Nombre del usuario.
  * @param {string} id Identificador único del entrenamiento.
  * @param {Storage} [almacen=localStorage] Almacén a consultar.
- * @returns {Object|null} El entrenamiento encontrado o null si no existe.
+ * @returns {Entrenamiento|null} El entrenamiento encontrado o null si no existe.
  */
 export function obtenerEntrenamientoPorId(nombreUsuario, id, almacen = localStorage) {
   if (!nombreUsuario || !id) {
@@ -88,7 +122,7 @@ export const obtenerPorId = obtenerEntrenamientoPorId;
  * @param {string} nombreUsuario Nombre del usuario.
  * @param {Object} datosEntrenamiento Datos de la sesión deportiva.
  * @param {Storage} [almacen=localStorage] Almacén donde persistir.
- * @returns {Object} El entrenamiento creado con su id y fechas.
+ * @returns {Entrenamiento} El entrenamiento creado con su id y fechas.
  */
 export function crearEntrenamiento(nombreUsuario, datosEntrenamiento, almacen = localStorage) {
   if (!nombreUsuario) {
@@ -116,7 +150,7 @@ export function crearEntrenamiento(nombreUsuario, datosEntrenamiento, almacen = 
  * @param {string} id Identificador único del entrenamiento a actualizar.
  * @param {Object} datosActualizados Campos actualizados del entrenamiento.
  * @param {Storage} [almacen=localStorage] Almacén donde persistir.
- * @returns {Object|null} El entrenamiento actualizado o null si no se encuentra.
+ * @returns {Entrenamiento|null} El entrenamiento actualizado o null si no se encuentra.
  */
 export function actualizarEntrenamiento(
   nombreUsuario,

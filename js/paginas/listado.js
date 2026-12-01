@@ -1,11 +1,32 @@
 /**
- * Controlador de la página principal de listado de entrenamientos (listado.html).
+ * Controlador de la página principal de listado de entrenamientos (`listado.html`).
  * Sprint 1: Control de sesión, protección de ruta privada y cabecera de usuario.
- * Sprint 2 (S2-07): Renderizado desde <template> sin innerHTML, KPIs, buscador con debounce
+ * Sprint 2 (S2-07): Renderizado desde `<template>` sin `innerHTML`, KPIs, buscador con *debounce*
  * insensible a mayúsculas y tildes, filtro por disciplina, paginación sincronizada en URL
- * y borrado con confirmación mediante <dialog> nativo accesible.
+ * y borrado con confirmación mediante `<dialog>` nativo accesible.
+ *
+ * Elementos HTML requeridos en `listado.html`:
+ * - Cabecera privada (`#sesion-usuario`, `#sesion-rol`, `#sesion-avatar`, `#menu-usuarios`, `#btn-cerrar-sesion`)
+ *   y `#contenedor-avisos` (`role="status"`).
+ * - KPIs `#kpi-sesiones`, `#kpi-tiempo`, `#kpi-distancia`, `#kpi-calorias`.
+ * - Filtros y búsqueda `#campo-buscar`, `#filtros-disciplinas`, `#contador-resultados`.
+ * - Listado `#contenedor-entrenamientos`, `<template id="plantilla-entrenamiento">`,
+ *   `#panel-vacio`, `#panel-vacio-titulo`, `#panel-vacio-texto`.
+ * - Paginación `#paginacion-entrenamientos`, `#resumen-paginacion`, `#lista-paginacion`.
+ * - Diálogo de borrado `#dialogo-borrar`, `#dialogo-borrar-nombre`, `#btn-cancelar-borrado`, `#btn-confirmar-borrado`.
  *
  * @module paginas/listado
+ */
+
+/**
+ * Resumen de indicadores globales calculados para el listado.
+ *
+ * @typedef {Object} KpisEntrenamientos
+ * @property {number} totalSesiones Total de sesiones registradas.
+ * @property {number} horasActivas Parte entera de horas acumuladas.
+ * @property {number} minutosRestantes Minutos restantes de duración acumulada.
+ * @property {number} distanciaTotal Distancia total acumulada en km.
+ * @property {number} caloriasTotales Calorías totales acumuladas.
  */
 
 import { iniciarAvisos, lanzarAviso } from '../avisos.js';
@@ -49,6 +70,8 @@ const CLASES_DISCIPLINA = {
  *
  * @param {string} [texto=''] Texto de entrada.
  * @returns {string} Texto normalizado para búsquedas.
+ * @example
+ * normalizarTexto('Maratón Épica'); // 'maraton epica'
  */
 export function normalizarTexto(texto = '') {
   return String(texto)
@@ -63,6 +86,9 @@ export function normalizarTexto(texto = '') {
  *
  * @param {number} minutosTotales Duración en minutos.
  * @returns {string} Duración legible (ej. "1h 15m" o "45 min").
+ * @example
+ * formatearDuracion(75); // '1h 15m'
+ * formatearDuracion(45); // '45 min'
  */
 export function formatearDuracion(minutosTotales) {
   const minutosSeguros = Math.max(0, parseInt(minutosTotales, 10) || 0);
@@ -79,6 +105,8 @@ export function formatearDuracion(minutosTotales) {
  *
  * @param {Array<Object>} [lista=[]] Lista de entrenamientos.
  * @returns {Array<Object>} Copia ordenada de la lista.
+ * @example
+ * ordenarEntrenamientos([{ fecha: '2026-11-01' }, { fecha: '2026-11-10' }]);
  */
 export function ordenarEntrenamientos(lista = []) {
   return [...lista].sort((a, b) => {
@@ -101,6 +129,8 @@ export function ordenarEntrenamientos(lista = []) {
  * @param {string} [termino=''] Término de búsqueda.
  * @param {string} [disciplina='todas'] Disciplina activa o 'todas'.
  * @returns {Array<Object>} Lista filtrada.
+ * @example
+ * filtrarEntrenamientos([{ titulo: 'Maratón', disciplina: 'running' }], 'maraton', 'todas');
  */
 export function filtrarEntrenamientos(lista = [], termino = '', disciplina = 'todas') {
   const terminoNormalizado = normalizarTexto(termino);
@@ -125,13 +155,10 @@ export function filtrarEntrenamientos(lista = [], termino = '', disciplina = 'to
  * Calcula las métricas globales (KPIs) a partir de los entrenamientos del usuario.
  *
  * @param {Array<Object>} [lista=[]] Lista completa de entrenamientos del usuario.
- * @returns {{
- *   totalSesiones: number,
- *   horasActivas: number,
- *   minutosRestantes: number,
- *   distanciaTotal: number,
- *   caloriasTotales: number
- * }}
+ * @returns {KpisEntrenamientos} Totales agregados de sesiones, tiempo, distancia y calorías.
+ * @example
+ * calcularKpis([{ duracion: 90, distancia: 15, calorias: 800 }]);
+ * // { totalSesiones: 1, horasActivas: 1, minutosRestantes: 30, distanciaTotal: 15, caloriasTotales: 800 }
  */
 export function calcularKpis(lista = []) {
   let minutosTotales = 0;
@@ -180,9 +207,9 @@ function cerrarDialogo(dialogo) {
 }
 
 /**
- * Inicializa la página del listado de entrenamientos.
+ * Inicializa la página del listado de entrenamientos (`listado.html`).
  *
- * @param {Object} [opciones={}]
+ * @param {Object} [opciones={}] Dependencias inyectables de navegador y almacenamiento.
  * @param {Document} [opciones.documento=document] Documento DOM.
  * @param {Storage} [opciones.almacenSesion=sessionStorage] Almacén de sesión activa.
  * @param {Storage} [opciones.almacenEntrenamientos=localStorage] Almacén de entrenamientos.
@@ -191,6 +218,9 @@ function cerrarDialogo(dialogo) {
  * @param {History|Object} [opciones.historia] Objeto history para sincronizar la URL.
  * @param {number} [opciones.porPagina=ELEMENTOS_POR_PAGINA_DEFECTO] Registros por página.
  * @param {number} [opciones.retrasoDebounce=RETRASO_DEBOUNCE_DEFECTO] Retraso del buscador en ms.
+ * @listens HTMLInputElement#input
+ * @listens HTMLElement#click
+ * @fires aviso
  */
 export function iniciarListado({
   documento = document,
