@@ -370,8 +370,9 @@ export function iniciarFicha({
       }
     }
   } else {
-    // Modo alta inicial: campo condicional desactivado y 1 fila de ejercicio inicial
-    actualizarCampoCondicional(false);
+    // Modo alta inicial: respetar el estado actual de la casilla condicional (por si se marcó antes de cargar el módulo)
+    // y asegurar 1 fila de ejercicio inicial
+    actualizarCampoCondicional(Boolean(checkCompeticion?.checked));
     if (contenedorEjercicios && contenedorEjercicios.children.length === 0) {
       crearFilaEjercicio();
     }
