@@ -2,6 +2,9 @@ name: Pruebas contra lo desplegado
 
 on:
   deployment_status:
+  repository_dispatch:
+    types:
+      - vercel.deployment.ready
 
 permissions:
   contents: read
@@ -9,11 +12,17 @@ permissions:
 jobs:
   e2e-desplegado:
     name: E2E desplegado
-    if: github.event.deployment_status.state == 'success'
+    if: >-
+      (github.event_name == 'deployment_status' &&
+        github.event.deployment_status.state == 'success') ||
+      (github.event_name == 'repository_dispatch' &&
+        github.event.client_payload.environment == 'production')
     runs-on: ubuntu-latest
     steps:
       - name: Descargar el código
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.git.sha || github.sha }}
 
       - name: Instalar Node.js 24 con caché de npm
         uses: actions/setup-node@v4
@@ -29,7 +38,7 @@ jobs:
 
       - name: Ejecutar pruebas de extremo a extremo contra la URL desplegada
         env:
-          BASE_URL: ${{ github.event.deployment_status.environment_url }}
+          BASE_URL: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.url || github.event.deployment_status.environment_url }}
         run: npm run e2e
 
       - name: Subir informe de Playwright si falla
