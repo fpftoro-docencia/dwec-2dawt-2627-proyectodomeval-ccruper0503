@@ -1,22 +1,9 @@
 /**
  * Controlador de la página de administración de usuarios (`usuarios.html`).
- * Cumple con los Requisitos 7, 16 y 18:
- * - Protección exclusiva para administradores (`protegerPaginaAdmin`).
- * - Cabecera privada con datos del usuario activo.
- * - Listado renderizado desde `<template>` sin `innerHTML` ni estilos en línea.
- * - Buscador con *debounce* insensible a mayúsculas y tildes, y filtro por rol.
- * - Paginación compartida con sincronización en URL (`?pagina=X`).
- * - Cambio de roles con confirmación en `<dialog>` nativo y protección para que
- *   el administrador actual no pueda quitarse su propio rol ni dejar 0 admins.
  *
- * Elementos HTML requeridos en `usuarios.html`:
- * - Cabecera privada (`#sesion-usuario`, `#sesion-rol`, `#sesion-avatar`, `#menu-usuarios`, `#btn-cerrar-sesion`)
- *   y `#contenedor-avisos` (`role="status"`).
- * - KPIs `#kpi-total-usuarios`, `#kpi-admins-usuarios` y contador `#contador-usuarios`.
- * - Filtros y buscador `#campo-buscar-usuarios`, `#filtros-rol-usuarios`, botones `.pill-filtro`.
- * - Tabla `#cuerpo-tabla-usuarios`, `<template id="plantilla-fila-usuario">`, `#panel-vacio-usuarios`.
- * - Paginación `#paginacion-usuarios`, `#resumen-paginacion-usuarios`, `#lista-paginacion-usuarios`.
- * - Diálogo `#dialogo-confirmar-rol`, `#dialogo-rol-descripcion`, `#btn-confirmar-rol`, `#btn-cancelar-rol`.
+ * Protege la ruta para administradores, renderiza la tabla desde `<template>`,
+ * filtra con *debounce* insensible a mayúsculas y tildes, sincroniza `?pagina=X` en la URL
+ * y gestiona el cambio de roles mediante `<dialog>` nativo accesible.
  *
  * @module paginas/usuarios
  */
@@ -31,85 +18,25 @@ import {
   renderizarControlesPaginacion,
   sincronizarPaginaEnUrl,
 } from '../paginacion.js';
-import { protegerPaginaAdmin, configurarCabeceraPrivada, obtenerSesion } from '../sesion.js';
-import { obtenerUsuarios, guardarUsuarios, ROL_ADMINISTRADOR, ROL_USUARIO } from '../usuarios.js';
+import { crearGestorSesion } from '../sesion.js';
+import { crearRepositorioUsuarios, ROL_ADMINISTRADOR, ROL_USUARIO } from '../usuarios.js';
+import { normalizarTexto, filtrarUsuarios, formatearFechaAlta } from '../estadisticas-filtros.js';
+import { crearControladorDialogo } from '../componentes/dialogo.js';
+
+export { normalizarTexto, filtrarUsuarios };
 
 export const RETRASO_BUSQUEDA_DEFECTO = 250;
 
 /**
- * Normaliza una cadena eliminando tildes/diacríticos y pasándola a minúsculas.
+ * Crea una fila `<tr>` clonando `<template id="plantilla-fila-usuario">` y rellenándola
+ * exclusivamente con `textContent` y atributos.
  *
- * @param {string} texto Texto de entrada.
- * @returns {string} Texto normalizado para comparaciones.
- * @example
- * normalizarTexto('Pérez'); // 'perez'
- */
-export function normalizarTexto(texto) {
-  return String(texto || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-}
-
-/**
- * Filtra la lista de usuarios por término de búsqueda (nombre o correo) y rol.
- *
- * @param {Array<Object>} usuarios Lista completa de usuarios.
- * @param {Object} [filtros={}] Criterios de filtrado.
- * @param {string} [filtros.termino=''] Texto de búsqueda.
- * @param {string} [filtros.filtroRol='todos'] Rol seleccionado ('todos', 'administrador', 'usuario').
- * @returns {Array<Object>} Lista filtrada de usuarios.
- * @example
- * filtrarUsuarios([{ nombreUsuario: 'ana', correo: 'a@s.es', rol: 'usuario' }], { termino: 'ana' });
- */
-export function filtrarUsuarios(usuarios, { termino = '', filtroRol = 'todos' } = {}) {
-  const lista = Array.isArray(usuarios) ? usuarios : [];
-  const busqueda = normalizarTexto(termino);
-
-  return lista.filter((usuario) => {
-    if (filtroRol !== 'todos' && usuario.rol !== filtroRol) {
-      return false;
-    }
-
-    if (!busqueda) {
-      return true;
-    }
-
-    const nombreNormalizado = normalizarTexto(usuario.nombreUsuario);
-    const correoNormalizado = normalizarTexto(usuario.correo);
-    return nombreNormalizado.includes(busqueda) || correoNormalizado.includes(busqueda);
-  });
-}
-
-/**
- * Formatea una fecha ISO en formato legible o devuelve '—' si no es válida.
- *
- * @param {string} fechaIso Cadena de fecha ISO.
- * @returns {string} Fecha formateada.
- */
-function formatearFechaAlta(fechaIso) {
-  if (!fechaIso) {
-    return '—';
-  }
-  const fecha = new Date(fechaIso);
-  if (Number.isNaN(fecha.getTime())) {
-    return '—';
-  }
-  return fecha.toLocaleDateString('es-ES');
-}
-
-/**
- * Crea una fila <tr> clonando <template id="plantilla-fila-usuario"> y rellenándola
- * de forma segura con textContent y atributos.
- *
- * @param {Document} documento Documento DOM.
  * @param {HTMLTemplateElement} plantilla Plantilla de fila de usuario.
  * @param {Object} usuario Datos del usuario.
  * @param {Object|null} sesion Sesión activa actual.
- * @returns {DocumentFragment} Fragmento con la fila lista para insertar.
+ * @returns {Node} Nodo `<tr>` listo para insertar.
  */
-function crearFilaUsuario(documento, plantilla, usuario, sesion) {
+function crearFilaUsuario(plantilla, usuario, sesion) {
   const trPlantilla = plantilla.content.querySelector('tr');
   const fragmento = trPlantilla ? trPlantilla.cloneNode(true) : plantilla.content.cloneNode(true);
   const esAdmin = usuario.rol === ROL_ADMINISTRADOR;
@@ -137,7 +64,7 @@ function crearFilaUsuario(documento, plantilla, usuario, sesion) {
 
   const correo = fragmento.querySelector('.usuario-correo');
   if (correo) {
-    correo.textContent = usuario.correo;
+    correo.textContent = usuario.correo || '';
   }
 
   const badge = fragmento.querySelector('.badge-rol');
@@ -188,49 +115,17 @@ function crearFilaUsuario(documento, plantilla, usuario, sesion) {
 }
 
 /**
- * Abre un elemento <dialog> de forma compatible con navegadores y entornos de test.
- *
- * @param {HTMLDialogElement} dialogo Elemento de diálogo nativo.
- */
-function abrirDialogo(dialogo) {
-  if (!dialogo) {
-    return;
-  }
-  if (typeof dialogo.showModal === 'function') {
-    dialogo.showModal();
-  } else {
-    dialogo.setAttribute('open', '');
-  }
-}
-
-/**
- * Cierra un elemento <dialog> de forma compatible con navegadores y entornos de test.
- *
- * @param {HTMLDialogElement} dialogo Elemento de diálogo nativo.
- */
-function cerrarDialogo(dialogo) {
-  if (!dialogo) {
-    return;
-  }
-  if (typeof dialogo.close === 'function') {
-    dialogo.close();
-  } else {
-    dialogo.removeAttribute('open');
-  }
-}
-
-/**
- * Ejecuta el cambio de rol de un usuario si cumple las reglas de seguridad.
+ * Ejecuta el cambio de rol de un usuario si cumple las reglas de gobernanza.
  *
  * @param {Object} params Parámetros de actualización.
  * @param {string} params.nombreObjetivo Nombre del usuario a modificar.
- * @param {Storage} params.almacenUsuarios Almacén de usuarios.
- * @param {Storage} params.almacenSesion Almacén de sesión.
+ * @param {Object} params.repoUsuarios Repositorio de usuarios.
+ * @param {Object|null} params.sesion Sesión activa actual.
  * @param {HTMLElement} params.origenAviso Elemento desde el que lanzar el aviso.
+ * @fires aviso
  * @returns {boolean} Verdadero si el rol fue actualizado.
  */
-function aplicarCambioRol({ nombreObjetivo, almacenUsuarios, almacenSesion, origenAviso }) {
-  const sesion = obtenerSesion(almacenSesion);
+function aplicarCambioRol({ nombreObjetivo, repoUsuarios, sesion, origenAviso }) {
   if (
     !sesion ||
     sesion.nombreUsuario.toLowerCase() === String(nombreObjetivo || '').toLowerCase()
@@ -238,7 +133,7 @@ function aplicarCambioRol({ nombreObjetivo, almacenUsuarios, almacenSesion, orig
     return false;
   }
 
-  const listaActual = obtenerUsuarios(almacenUsuarios);
+  const listaActual = repoUsuarios.listar();
   const objetivo = listaActual.find(
     (u) => u.nombreUsuario.toLowerCase() === String(nombreObjetivo || '').toLowerCase(),
   );
@@ -260,7 +155,7 @@ function aplicarCambioRol({ nombreObjetivo, almacenUsuarios, almacenSesion, orig
   }
 
   objetivo.rol = objetivo.rol === ROL_ADMINISTRADOR ? ROL_USUARIO : ROL_ADMINISTRADOR;
-  guardarUsuarios(listaActual, almacenUsuarios);
+  repoUsuarios.guardar(listaActual);
 
   if (origenAviso) {
     lanzarAviso(
@@ -300,11 +195,13 @@ export function iniciarUsuarios({
 } = {}) {
   iniciarAvisos(documento, almacenSesion);
 
-  if (!protegerPaginaAdmin(almacenSesion, navegar)) {
+  const gestorSesion = crearGestorSesion(almacenSesion, navegar);
+  if (!gestorSesion.protegerAdmin()) {
     return;
   }
 
-  configurarCabeceraPrivada(documento, almacenSesion, navegar);
+  gestorSesion.configurarCabecera(documento);
+  const repoUsuarios = crearRepositorioUsuarios(almacenUsuarios);
 
   const cuerpoTabla = documento.getElementById('cuerpo-tabla-usuarios');
   const plantilla = documento.getElementById('plantilla-fila-usuario');
@@ -318,7 +215,9 @@ export function iniciarUsuarios({
   const navPaginacion = documento.getElementById('paginacion-usuarios');
   const resumenPaginacion = documento.getElementById('resumen-paginacion-usuarios');
   const listaPaginacion = documento.getElementById('lista-paginacion-usuarios');
-  const dialogoRol = documento.getElementById('dialogo-confirmar-rol');
+
+  const dialogoEl = documento.getElementById('dialogo-confirmar-rol');
+  const modalRol = crearControladorDialogo(dialogoEl);
   const descripcionDialogo = documento.getElementById('dialogo-rol-descripcion');
   const btnConfirmarRol = documento.getElementById('btn-confirmar-rol');
   const btnCancelarRol = documento.getElementById('btn-cancelar-rol');
@@ -327,21 +226,12 @@ export function iniciarUsuarios({
     termino: '',
     filtroRol: 'todos',
     paginaActual: obtenerPaginaDeUrl(ubicacion),
+    totalPaginas: 1,
     usuarioPendiente: null,
-    limpiarPaginacion: null,
   };
 
-  /**
-   * Renderiza KPIs, tabla paginada, estado vacío y controles de paginación.
-   */
-  const renderizarVista = () => {
-    const sesion = obtenerSesion(almacenSesion);
-    const usuarios = obtenerUsuarios(almacenUsuarios);
-
-    const total = usuarios.length;
-    const admins = usuarios.filter((u) => u.rol === ROL_ADMINISTRADOR).length;
+  function actualizarCabeceraContadores(total, admins) {
     const deportistas = total - admins;
-
     if (elTotal) {
       elTotal.textContent = String(total);
     }
@@ -360,6 +250,14 @@ export function iniciarUsuarios({
         pill.setAttribute('aria-pressed', String(activo));
       });
     }
+  }
+
+  function renderizarVista() {
+    const sesion = gestorSesion.obtener();
+    const usuarios = repoUsuarios.listar();
+    const admins = usuarios.filter((u) => u.rol === ROL_ADMINISTRADOR).length;
+
+    actualizarCabeceraContadores(usuarios.length, admins);
 
     const filtrados = filtrarUsuarios(usuarios, {
       termino: estado.termino,
@@ -367,22 +265,31 @@ export function iniciarUsuarios({
     });
 
     const resultadoPaginacion = paginar(filtrados, estado.paginaActual, porPagina);
-    estado.paginaActual = resultadoPaginacion.paginaCorregida;
+    estado.totalPaginas = resultadoPaginacion.totalPaginas;
+
+    if (resultadoPaginacion.paginaCorregida !== estado.paginaActual) {
+      estado.paginaActual = resultadoPaginacion.paginaCorregida;
+      sincronizarPaginaEnUrl(estado.paginaActual, { historia, ubicacion });
+    }
 
     if (contador) {
-      const totalFiltrados = filtrados.length;
-      contador.textContent = `Mostrando ${totalFiltrados} deportista${totalFiltrados === 1 ? '' : 's'}`;
+      if (filtrados.length === 0) {
+        contador.textContent = 'Mostrando 0 deportistas';
+      } else {
+        const sufijo = filtrados.length === 1 ? 'deportista' : 'deportistas';
+        contador.textContent = `Mostrando ${resultadoPaginacion.elementos.length} de ${filtrados.length} ${sufijo}`;
+      }
     }
 
     if (cuerpoTabla) {
-      cuerpoTabla.replaceChildren();
-
       if (resultadoPaginacion.elementos.length > 0 && plantilla) {
         const fragmentoTabla = documento.createDocumentFragment();
-        resultadoPaginacion.elementos.forEach((usuario) => {
-          fragmentoTabla.appendChild(crearFilaUsuario(documento, plantilla, usuario, sesion));
-        });
-        cuerpoTabla.appendChild(fragmentoTabla);
+        resultadoPaginacion.elementos
+          .map((usuario) => crearFilaUsuario(plantilla, usuario, sesion))
+          .forEach((fila) => fragmentoTabla.appendChild(fila));
+        cuerpoTabla.replaceChildren(fragmentoTabla);
+      } else {
+        cuerpoTabla.replaceChildren();
       }
     }
 
@@ -404,27 +311,22 @@ export function iniciarUsuarios({
         totalPaginas: resultadoPaginacion.totalPaginas,
         documento,
       });
-
-      if (typeof estado.limpiarPaginacion === 'function') {
-        estado.limpiarPaginacion();
-      }
-
-      estado.limpiarPaginacion = manejarClickPaginacion(
-        listaPaginacion,
-        (nuevaPagina) => {
-          estado.paginaActual = nuevaPagina;
-          sincronizarPaginaEnUrl(nuevaPagina, { historia, ubicacion });
-          renderizarVista();
-        },
-        {
-          paginaActual: resultadoPaginacion.paginaCorregida,
-          totalPaginas: resultadoPaginacion.totalPaginas,
-        },
-      );
     }
-  };
+  }
 
-  // Buscador con debounce
+  // Delegación permanente de paginación (un único oyente)
+  if (listaPaginacion) {
+    manejarClickPaginacion(
+      listaPaginacion,
+      (nuevaPagina) => {
+        estado.paginaActual = nuevaPagina;
+        sincronizarPaginaEnUrl(estado.paginaActual, { historia, ubicacion });
+        renderizarVista();
+      },
+      () => ({ paginaActual: estado.paginaActual, totalPaginas: estado.totalPaginas }),
+    );
+  }
+
   if (campoBuscar) {
     let temporizador = null;
     campoBuscar.addEventListener('input', () => {
@@ -440,83 +342,73 @@ export function iniciarUsuarios({
     });
   }
 
-  // Filtros por rol mediante delegación de eventos
-  if (contenedorFiltros) {
-    contenedorFiltros.addEventListener('click', (evento) => {
-      const pill = evento.target.closest('.pill-filtro');
-      if (!pill) {
-        return;
+  contenedorFiltros?.addEventListener('click', (evento) => {
+    const pill = evento.target.closest('.pill-filtro');
+    if (!pill) {
+      return;
+    }
+    const nuevoFiltro = pill.dataset.filtro || 'todos';
+    if (nuevoFiltro === estado.filtroRol) {
+      return;
+    }
+    estado.filtroRol = nuevoFiltro;
+    estado.paginaActual = 1;
+    reiniciarPaginaEnUrl({ historia, ubicacion });
+    renderizarVista();
+  });
+
+  cuerpoTabla?.addEventListener('click', (evento) => {
+    const boton = evento.target.closest('.boton-accion-rol');
+    if (!boton || boton.disabled) {
+      return;
+    }
+
+    const nombreObjetivo = boton.dataset.usuario;
+    if (!nombreObjetivo) {
+      return;
+    }
+
+    const sesion = gestorSesion.obtener();
+    if (sesion && sesion.nombreUsuario.toLowerCase() === nombreObjetivo.toLowerCase()) {
+      return;
+    }
+
+    const objetivo = repoUsuarios.buscarPorNombre(nombreObjetivo);
+    if (!objetivo) {
+      return;
+    }
+
+    if (dialogoEl) {
+      const nuevoRol = objetivo.rol === ROL_ADMINISTRADOR ? 'usuario estándar' : 'administrador';
+      estado.usuarioPendiente = objetivo.nombreUsuario;
+      if (descripcionDialogo) {
+        descripcionDialogo.textContent = `¿Confirmas cambiar el rol de ${objetivo.nombreUsuario} a ${nuevoRol}?`;
       }
-      const nuevoFiltro = pill.dataset.filtro || 'todos';
-      if (nuevoFiltro === estado.filtroRol) {
-        return;
-      }
-      estado.filtroRol = nuevoFiltro;
-      estado.paginaActual = 1;
-      reiniciarPaginaEnUrl({ historia, ubicacion });
+      modalRol.abrir();
+    } else if (
+      aplicarCambioRol({
+        nombreObjetivo: objetivo.nombreUsuario,
+        repoUsuarios,
+        sesion,
+        origenAviso: cuerpoTabla,
+      })
+    ) {
       renderizarVista();
-    });
-  }
+    }
+  });
 
-  // Delegación de eventos para cambio de rol en la tabla
-  if (cuerpoTabla) {
-    cuerpoTabla.addEventListener('click', (evento) => {
-      const boton = evento.target.closest('.boton-accion-rol');
-      if (!boton || boton.disabled) {
-        return;
-      }
-
-      const nombreObjetivo = boton.dataset.usuario;
-      if (!nombreObjetivo) {
-        return;
-      }
-
-      const sesion = obtenerSesion(almacenSesion);
-      if (sesion && sesion.nombreUsuario.toLowerCase() === nombreObjetivo.toLowerCase()) {
-        return;
-      }
-
-      const listaActual = obtenerUsuarios(almacenUsuarios);
-      const objetivo = listaActual.find(
-        (u) => u.nombreUsuario.toLowerCase() === nombreObjetivo.toLowerCase(),
-      );
-      if (!objetivo) {
-        return;
-      }
-
-      if (dialogoRol) {
-        const nuevoRol = objetivo.rol === ROL_ADMINISTRADOR ? 'usuario estándar' : 'administrador';
-        estado.usuarioPendiente = objetivo.nombreUsuario;
-        if (descripcionDialogo) {
-          descripcionDialogo.textContent = `¿Confirmas cambiar el rol de ${objetivo.nombreUsuario} a ${nuevoRol}?`;
-        }
-        abrirDialogo(dialogoRol);
-      } else if (
-        aplicarCambioRol({
-          nombreObjetivo: objetivo.nombreUsuario,
-          almacenUsuarios,
-          almacenSesion,
-          origenAviso: cuerpoTabla,
-        })
-      ) {
-        renderizarVista();
-      }
-    });
-  }
-
-  // Botones del diálogo nativo de confirmación
-  if (btnConfirmarRol && dialogoRol) {
+  if (btnConfirmarRol && dialogoEl) {
     btnConfirmarRol.addEventListener('click', () => {
       const nombreObjetivo = estado.usuarioPendiente;
       estado.usuarioPendiente = null;
-      cerrarDialogo(dialogoRol);
+      modalRol.cerrar();
 
       if (
         nombreObjetivo &&
         aplicarCambioRol({
           nombreObjetivo,
-          almacenUsuarios,
-          almacenSesion,
+          repoUsuarios,
+          sesion: gestorSesion.obtener(),
           origenAviso: cuerpoTabla,
         })
       ) {
@@ -525,10 +417,10 @@ export function iniciarUsuarios({
     });
   }
 
-  if (btnCancelarRol && dialogoRol) {
+  if (btnCancelarRol && dialogoEl) {
     btnCancelarRol.addEventListener('click', () => {
       estado.usuarioPendiente = null;
-      cerrarDialogo(dialogoRol);
+      modalRol.cerrar();
     });
   }
 

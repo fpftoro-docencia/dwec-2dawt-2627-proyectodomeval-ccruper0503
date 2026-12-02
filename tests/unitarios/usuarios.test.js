@@ -7,6 +7,7 @@ import {
   existeUsuario,
   registrarUsuario,
   verificarCredenciales,
+  crearRepositorioUsuarios,
   ROL_ADMINISTRADOR,
   ROL_USUARIO,
   CLAVE_ALMACEN_USUARIOS,
@@ -36,6 +37,18 @@ describe('Módulo de datos: usuarios (S1-04)', () => {
 
       almacen.setItem(CLAVE_ALMACEN_USUARIOS, '"un texto plano"');
       expect(obtenerUsuarios(almacen)).toEqual([]);
+
+      almacen.setItem(CLAVE_ALMACEN_USUARIOS, '[null, 42, {}, {"nombreUsuario": ""}]');
+      expect(obtenerUsuarios(almacen)).toEqual([]);
+      expect(buscarUsuarioPorNombre('nadador', almacen)).toBeNull();
+    });
+
+    it('expone métodos de dominio mediante crearRepositorioUsuarios', async () => {
+      const repo = crearRepositorioUsuarios(almacen);
+      await repo.registrar({ nombreUsuario: 'admin', correo: 'a@s.es', clave: 'Clave1234' });
+      expect(repo.existe('admin')).toBe(true);
+      expect(repo.listar()).toHaveLength(1);
+      expect((await repo.autenticar('admin', 'Clave1234'))?.rol).toBe(ROL_ADMINISTRADOR);
     });
   });
 

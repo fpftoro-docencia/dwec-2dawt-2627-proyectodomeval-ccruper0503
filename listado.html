@@ -171,7 +171,7 @@
           <div class="kpi-contenido">
             <span class="kpi-titulo">Distancia Total</span>
             <span class="kpi-valor" id="kpi-distancia"
-              >0.0 <small style="font-size: 0.75rem">km</small></span
+              >0.0 <small class="unidad-kpi">km</small></span
             >
             <span class="kpi-meta">Sin distancia</span>
           </div>
@@ -188,7 +188,7 @@
           <div class="kpi-contenido">
             <span class="kpi-titulo">Gasto Estimado</span>
             <span class="kpi-valor" id="kpi-calorias"
-              >0 <small style="font-size: 0.75rem">kcal</small></span
+              >0 <small class="unidad-kpi">kcal</small></span
             >
             <span class="kpi-meta">0% objetivo mensual</span>
           </div>
@@ -197,7 +197,7 @@
 
       <!-- Barra de Filtros, Búsqueda y Contador -->
       <section class="barra-filtros" aria-label="Buscador y filtros">
-        <div class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 24rem">
+        <div class="d-flex align-items-center gap-2 flex-grow-1 buscador-contenedor">
           <div class="input-con-icono w-100">
             <span class="icono-input">
               <svg
@@ -234,7 +234,7 @@
         </div>
 
         <div>
-          <span class="badge-destacado mb-0" id="contador-resultados" style="font-size: 0.75rem">
+          <span class="badge-destacado badge-contador mb-0" id="contador-resultados">
             Mostrando 0 entrenamientos
           </span>
         </div>
@@ -334,10 +334,16 @@
         </article>
       </template>
 
+      <template id="plantilla-item-paginacion">
+        <li class="paginacion-item">
+          <button type="button" class="btn-pagina"></button>
+        </li>
+      </template>
+
       <!-- Diálogo Accesible para Confirmar Borrado -->
       <dialog id="dialogo-borrar" class="dialogo-modal" aria-labelledby="dialogo-borrar-titulo">
         <div class="text-center mb-3">
-          <div class="kpi-icono-caja fuego mx-auto mb-2" style="width: 3.2rem; height: 3.2rem">
+          <div class="kpi-icono-caja fuego mx-auto mb-2">
             <svg
               width="24"
               height="24"

@@ -21,10 +21,13 @@ export const ROL_USUARIO = 'usuario';
 
 /**
  * Obtiene los datos de la sesión activa desde el almacenamiento.
- * Resiliente a fallos: devuelve null si no hay sesión o si el JSON está corrupto.
+ * Resiliente a fallos: devuelve `null` si no hay sesión, si el JSON está corrupto
+ * o si los tipos de `nombreUsuario` / `rol` han sido manipulados con valores inválidos.
  *
  * @param {Storage} [almacen=sessionStorage] Almacenamiento a consultar.
- * @returns {DatosSesion|null} Sesión activa o null si no existe.
+ * @returns {DatosSesion|null} Sesión activa válida o null si no existe.
+ * @example
+ * obtenerSesion(almacen); // null
  */
 export function obtenerSesion(almacen = sessionStorage) {
   try {
@@ -33,7 +36,16 @@ export function obtenerSesion(almacen = sessionStorage) {
       return null;
     }
     const sesion = JSON.parse(raw);
-    if (sesion && typeof sesion === 'object' && sesion.nombreUsuario && sesion.rol) {
+    const tieneUsuarioValido =
+      Boolean(sesion) &&
+      typeof sesion === 'object' &&
+      !Array.isArray(sesion) &&
+      typeof sesion.nombreUsuario === 'string' &&
+      sesion.nombreUsuario.trim() !== '';
+    const tieneRolValido =
+      tieneUsuarioValido && (sesion.rol === ROL_ADMINISTRADOR || sesion.rol === ROL_USUARIO);
+
+    if (tieneRolValido) {
       return sesion;
     }
     return null;
@@ -187,4 +199,60 @@ export function configurarCabeceraPrivada(
       navegar('index.html');
     });
   }
+}
+
+/**
+ * Objeto gestor de sesión y navegación con métodos propios inyectables en las páginas.
+ *
+ * @typedef {Object} GestorSesion
+ * @property {function(): (DatosSesion|null)} obtener Devuelve la sesión actual o null.
+ * @property {function(DatosSesion): void} iniciar Guarda la sesión activa.
+ * @property {function(): void} cerrar Elimina la sesión activa.
+ * @property {function(): boolean} haySesion Indica si existe sesión válida.
+ * @property {function(): boolean} esAdmin Indica si el usuario activo es administrador.
+ * @property {function(): boolean} protegerPrivada Redirige a login si no hay sesión.
+ * @property {function(): boolean} protegerAdmin Exige sesión y rol administrador.
+ * @property {function(Document=): void} configurarCabecera Rellena y enlaza la cabecera privada.
+ */
+
+/**
+ * Crea un objeto gestor de sesión encapsulando `sessionStorage` y la función de navegación.
+ *
+ * @param {Storage} [almacen=sessionStorage] Almacenamiento de sesión.
+ * @param {Function} [navegar=(url) => location.replace(url)] Función de redirección.
+ * @returns {GestorSesion} Objeto con métodos de consulta y protección de sesión.
+ * @example
+ * const gestor = crearGestorSesion(almacen, navegar);
+ * gestor.haySesion(); // false
+ */
+export function crearGestorSesion(
+  almacen = sessionStorage,
+  navegar = (url) => location.replace(url),
+) {
+  return {
+    obtener() {
+      return obtenerSesion(almacen);
+    },
+    iniciar(usuario) {
+      iniciarSesion(usuario, almacen);
+    },
+    cerrar() {
+      cerrarSesion(almacen);
+    },
+    haySesion() {
+      return haySesion(almacen);
+    },
+    esAdmin() {
+      return esAdministrador(almacen);
+    },
+    protegerPrivada() {
+      return protegerPaginaPrivada(almacen, navegar);
+    },
+    protegerAdmin() {
+      return protegerPaginaAdmin(almacen, navegar);
+    },
+    configurarCabecera(documento = document) {
+      configurarCabeceraPrivada(documento, almacen, navegar);
+    },
+  };
 }

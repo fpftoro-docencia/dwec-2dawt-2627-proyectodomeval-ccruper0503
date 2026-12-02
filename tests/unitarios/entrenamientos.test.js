@@ -8,6 +8,7 @@ import {
   crearEntrenamiento,
   actualizarEntrenamiento,
   borrarEntrenamiento,
+  crearRepositorioEntrenamientos,
   PREFIJO_ALMACEN_ENTRENAMIENTOS,
 } from '../../js/entrenamientos.js';
 
@@ -66,6 +67,19 @@ describe('Módulo de datos: entrenamientos (S2-01 / Requisito 14)', () => {
 
       almacen.setItem(clave, '12345');
       expect(obtenerEntrenamientos('ciclista', almacen)).toEqual([]);
+
+      almacen.setItem(clave, '[null, "roto", 99]');
+      expect(obtenerEntrenamientos('ciclista', almacen)).toEqual([]);
+    });
+
+    it('expone métodos CRUD aislados mediante crearRepositorioEntrenamientos', () => {
+      const repo = crearRepositorioEntrenamientos('ciclista', almacen);
+      const creado = repo.crear({ titulo: 'Rodaje 40km', duracion: 80 });
+      expect(repo.listar()).toHaveLength(1);
+      expect(repo.obtenerPorId(creado.id)?.titulo).toBe('Rodaje 40km');
+      expect(repo.actualizar(creado.id, { titulo: 'Rodaje 50km' })?.titulo).toBe('Rodaje 50km');
+      expect(repo.borrar(creado.id)).toBe(true);
+      expect(repo.listar()).toHaveLength(0);
     });
 
     it('no realiza acciones si guardarEntrenamientos se llama sin nombre de usuario', () => {

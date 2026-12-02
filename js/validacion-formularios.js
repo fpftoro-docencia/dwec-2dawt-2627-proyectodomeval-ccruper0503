@@ -222,7 +222,12 @@ export function iniciarValidacionFormulario(formulario, opciones = {}) {
    * @param {string} mensaje Mensaje de error (vacío si es válido).
    */
   function actualizarEstadoVisual(campo, esValido, mensaje) {
+    const tieneValor =
+      campo.type === 'checkbox' ? Boolean(campo.checked) : String(campo.value ?? '').trim() !== '';
+    const mostrarValido = esValido && camposTocados.has(campo) && tieneValor;
+
     campo.classList.toggle('is-invalid', !esValido);
+    campo.classList.toggle('is-valid', mostrarValido);
     campo.setAttribute('aria-invalid', esValido ? 'false' : 'true');
 
     const cajaError = obtenerCajaError(campo);
@@ -253,7 +258,7 @@ export function iniciarValidacionFormulario(formulario, opciones = {}) {
     campo.setCustomValidity('');
 
     if (!esCampoValidable(campo)) {
-      campo.classList.remove('is-invalid');
+      campo.classList.remove('is-invalid', 'is-valid');
       campo.removeAttribute('aria-invalid');
       const cajaError = obtenerCajaError(campo);
       if (cajaError) {
@@ -408,7 +413,7 @@ export function iniciarValidacionFormulario(formulario, opciones = {}) {
       if (typeof campo.setCustomValidity === 'function') {
         campo.setCustomValidity('');
       }
-      campo.classList?.remove('is-invalid');
+      campo.classList?.remove('is-invalid', 'is-valid');
       campo.removeAttribute?.('aria-invalid');
       const cajaError = obtenerCajaError(campo);
       if (cajaError) {

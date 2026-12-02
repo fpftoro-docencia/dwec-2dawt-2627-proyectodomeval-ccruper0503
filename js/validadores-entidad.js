@@ -49,7 +49,7 @@ export const REGEX_RITMO_CARRERA = /^(\d{1,2}):(\d{2})$/;
  * (ej: '4x12', '3 x 10', '5x5@100kg', '3x12 @ 80.5 kg').
  */
 export const REGEX_SERIES_REPETICIONES =
-  /^(\d{1,2})\s*[xX*]\s*(\d{1,3})(?:\s*@\s*(\d+(?:\.\d+)?)\s*(?:kg)?)?$/i;
+  /^(\d{1,2})\s*[x*]\s*(\d{1,3})(?:\s*@\s*(\d+(?:\.\d+)?)\s*(?:kg)?)?$/i;
 
 /**
  * Expresión regular para la frecuencia cardíaca media en pulsaciones por minuto

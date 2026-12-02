@@ -45,8 +45,10 @@ describe('Controlador de Ficha - Grupo dinámico y duración (S2-04 / S2-05 / Re
 
         <input type="number" id="distancia" name="distancia" min="0" value="10" aria-describedby="error-distancia" />
         <div class="invalid-feedback" id="error-distancia"></div>
-        <input type="number" id="frecuencia-cardiaca" name="frecuenciaCardiaca" min="40" max="230" value="150" aria-describedby="error-frecuencia" data-validar="pulsaciones" />
+        <input type="number" id="frecuencia-cardiaca" name="frecuenciaCardiaca" min="40" max="240" value="150" aria-describedby="error-frecuencia" data-validar="pulsaciones" />
         <div class="invalid-feedback" id="error-frecuencia"></div>
+        <input type="text" id="ritmo" name="ritmo" aria-describedby="error-ritmo" data-validar="ritmo" />
+        <div class="invalid-feedback" id="error-ritmo"></div>
         <input type="number" id="calorias" name="calorias" min="0" value="500" aria-describedby="error-calorias" />
         <div class="invalid-feedback" id="error-calorias"></div>
         <input type="range" id="esfuerzo-rpe" name="esfuerzoRpe" min="1" max="10" value="7" />
@@ -484,6 +486,40 @@ describe('Controlador de Ficha - Grupo dinámico y duración (S2-04 / S2-05 / Re
 
         const avisos = doc.getElementById('contenedor-avisos');
         expect(avisos.textContent).toContain('Revisa los campos marcados');
+      });
+
+      it('valida el ritmo con data-validar="ritmo" y bloquea el doble envío en ficha', () => {
+        iniciarFicha({
+          documento: doc,
+          almacenSesion,
+          almacenEntrenamientos,
+          navegar,
+        });
+
+        const campoRitmo = doc.getElementById('ritmo');
+        campoRitmo.value = '04:75';
+        campoRitmo.dispatchEvent(new FocusEvent('blur'));
+        expect(campoRitmo.classList.contains('is-invalid')).toBe(true);
+
+        campoRitmo.value = '04:20';
+        campoRitmo.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(campoRitmo.classList.contains('is-invalid')).toBe(false);
+        expect(campoRitmo.classList.contains('is-valid')).toBe(true);
+
+        doc.getElementById('titulo-sesion').value = 'Control anti doble envío';
+        doc.getElementById('disciplina').value = 'running';
+        doc.getElementById('fecha').value = '2026-11-12';
+        doc.querySelector('.campo-ejercicio-nombre').value = 'Series 400m';
+
+        const form = doc.getElementById('formulario-ficha');
+        const btnGuardar = doc.getElementById('btn-guardar-ficha');
+
+        form.dispatchEvent(new Event('submit', { cancelable: true }));
+        expect(btnGuardar.disabled).toBe(true);
+        form.dispatchEvent(new Event('submit', { cancelable: true }));
+
+        expect(navegar).toHaveBeenCalledTimes(1);
+        expect(obtenerEntrenamientos('atleta_pro', almacenEntrenamientos)).toHaveLength(1);
       });
     });
   });

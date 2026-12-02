@@ -9,6 +9,7 @@ import {
   protegerPaginaPrivada,
   protegerPaginaAdmin,
   configurarCabeceraPrivada,
+  crearGestorSesion,
   CLAVE_ALMACEN_SESION,
 } from '../../js/sesion.js';
 
@@ -48,11 +49,27 @@ describe('Módulo de sesión y control de acceso (S1-05)', () => {
       expect(obtenerSesion(almacen)).toBeNull();
     });
 
-    it('devuelve null de forma segura ante JSON corrupto en el almacenamiento', () => {
+    it('devuelve null de forma segura ante JSON corrupto o tipos manipulados en el almacenamiento', () => {
       almacen.setItem(CLAVE_ALMACEN_SESION, '{json_roto_invalido}');
-
       expect(obtenerSesion(almacen)).toBeNull();
       expect(haySesion(almacen)).toBe(false);
+
+      almacen.setItem(CLAVE_ALMACEN_SESION, '{"nombreUsuario": 123, "rol": "superadmin"}');
+      expect(obtenerSesion(almacen)).toBeNull();
+    });
+
+    it('expone métodos de sesión y protección mediante crearGestorSesion', () => {
+      const navegar = vi.fn();
+      const gestor = crearGestorSesion(almacen, navegar);
+      expect(gestor.haySesion()).toBe(false);
+      expect(gestor.protegerPrivada()).toBe(false);
+      expect(navegar).toHaveBeenCalledWith('index.html');
+
+      gestor.iniciar({ nombreUsuario: 'ana', rol: 'administrador' });
+      expect(gestor.esAdmin()).toBe(true);
+      expect(gestor.protegerAdmin()).toBe(true);
+      gestor.cerrar();
+      expect(gestor.obtener()).toBeNull();
     });
   });
 
