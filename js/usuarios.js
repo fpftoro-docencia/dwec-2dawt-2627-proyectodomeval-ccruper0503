@@ -32,12 +32,30 @@ export const ROL_ADMINISTRADOR = 'administrador';
 export const ROL_USUARIO = 'usuario';
 
 /**
+ * Comprueba que un elemento leído del almacenamiento tenga estructura mínima válida de usuario.
+ *
+ * @param {unknown} candidato Valor a inspeccionar.
+ * @returns {boolean} Verdadero si posee `nombreUsuario` en texto no vacío.
+ */
+function esRegistroUsuarioValido(candidato) {
+  return (
+    Boolean(candidato) &&
+    typeof candidato === 'object' &&
+    !Array.isArray(candidato) &&
+    typeof candidato.nombreUsuario === 'string' &&
+    candidato.nombreUsuario.trim() !== ''
+  );
+}
+
+/**
  * Obtiene la lista completa de usuarios registrados en el almacenamiento.
- * Si el almacén está vacío o los datos guardados están estropeados (JSON corrupto),
- * devuelve un array vacío `[]` de forma segura.
+ * Si el almacén está vacío o los datos guardados están estropeados (JSON corrupto o elementos dañados),
+ * devuelve un array limpio de forma segura sin romper las páginas.
  *
  * @param {Storage} [almacen=localStorage] Almacenamiento a consultar (por defecto localStorage).
- * @returns {Array<UsuarioRegistrado>} Lista de usuarios registrados.
+ * @returns {Array<UsuarioRegistrado>} Lista de usuarios válidos registrados.
+ * @example
+ * obtenerUsuarios(almacen); // []
  */
 export function obtenerUsuarios(almacen = localStorage) {
   try {
@@ -46,7 +64,7 @@ export function obtenerUsuarios(almacen = localStorage) {
       return [];
     }
     const datos = JSON.parse(raw);
-    return Array.isArray(datos) ? datos : [];
+    return Array.isArray(datos) ? datos.filter(esRegistroUsuarioValido) : [];
   } catch {
     return [];
   }
@@ -57,6 +75,8 @@ export function obtenerUsuarios(almacen = localStorage) {
  *
  * @param {Array<Object>} usuarios Lista de usuarios a guardar.
  * @param {Storage} [almacen=localStorage] Almacenamiento donde persistir.
+ * @example
+ * guardarUsuarios([{ nombreUsuario: 'ana', rol: 'administrador' }], almacen);
  */
 export function guardarUsuarios(usuarios, almacen = localStorage) {
   almacen.setItem(CLAVE_ALMACEN_USUARIOS, JSON.stringify(usuarios));
@@ -68,9 +88,11 @@ export function guardarUsuarios(usuarios, almacen = localStorage) {
  * @param {string} nombreUsuario Nombre a buscar.
  * @param {Storage} [almacen=localStorage] Almacenamiento a consultar.
  * @returns {UsuarioRegistrado|null} El usuario encontrado o null si no existe.
+ * @example
+ * buscarUsuarioPorNombre('ana', almacen); // null
  */
 export function buscarUsuarioPorNombre(nombreUsuario, almacen = localStorage) {
-  if (!nombreUsuario) {
+  if (!nombreUsuario || typeof nombreUsuario !== 'string') {
     return null;
   }
   const lista = obtenerUsuarios(almacen);
@@ -84,6 +106,8 @@ export function buscarUsuarioPorNombre(nombreUsuario, almacen = localStorage) {
  * @param {string} nombreUsuario Nombre a comprobar.
  * @param {Storage} [almacen=localStorage] Almacenamiento a consultar.
  * @returns {boolean} Verdadero si ya está ocupado.
+ * @example
+ * existeUsuario('ana', almacen); // false
  */
 export function existeUsuario(nombreUsuario, almacen = localStorage) {
   return buscarUsuarioPorNombre(nombreUsuario, almacen) !== null;
@@ -147,11 +171,13 @@ export async function verificarCredenciales(identificador, clave, almacen = loca
   const usuarios = obtenerUsuarios(almacen);
   const idLimpio = identificador.trim().toLowerCase();
 
-  const usuario = usuarios.find(
-    (u) => u.nombreUsuario.toLowerCase() === idLimpio || u.correo.toLowerCase() === idLimpio,
-  );
+  const usuario = usuarios.find((u) => {
+    const coincideNombre = u.nombreUsuario.toLowerCase() === idLimpio;
+    const coincideCorreo = typeof u.correo === 'string' && u.correo.toLowerCase() === idLimpio;
+    return coincideNombre || coincideCorreo;
+  });
 
-  if (!usuario) {
+  if (!usuario || typeof usuario.clave !== 'string') {
     return null;
   }
 
@@ -159,10 +185,54 @@ export async function verificarCredenciales(identificador, clave, almacen = loca
   if (hashClave === usuario.clave) {
     return {
       nombreUsuario: usuario.nombreUsuario,
-      correo: usuario.correo,
-      rol: usuario.rol,
+      correo: usuario.correo ?? '',
+      rol: usuario.rol === ROL_ADMINISTRADOR ? ROL_ADMINISTRADOR : ROL_USUARIO,
     };
   }
 
   return null;
+}
+
+/**
+ * Objeto repositorio con métodos propios para gestionar los usuarios sobre un `Storage` inyectado.
+ *
+ * @typedef {Object} RepositorioUsuarios
+ * @property {function(): Array<UsuarioRegistrado>} listar Devuelve los usuarios válidos.
+ * @property {function(Array<Object>): void} guardar Persiste la colección completa.
+ * @property {function(string): (UsuarioRegistrado|null)} buscarPorNombre Busca sin distinguir mayúsculas.
+ * @property {function(string): boolean} existe Indica si el identificador ya está ocupado.
+ * @property {function(Object): Promise<UsuarioRegistrado>} registrar Da de alta un nuevo deportista.
+ * @property {function(string, string): Promise<UsuarioAutenticado|null>} autenticar Verifica credenciales.
+ */
+
+/**
+ * Crea un repositorio de usuarios encapsulando el almacenamiento y exponiendo sus operaciones como métodos.
+ *
+ * @param {Storage} [almacen=localStorage] Almacenamiento subyacente.
+ * @returns {RepositorioUsuarios} Objeto con métodos de dominio sobre usuarios.
+ * @example
+ * const repo = crearRepositorioUsuarios(almacen);
+ * repo.existe('ana'); // false
+ */
+export function crearRepositorioUsuarios(almacen = localStorage) {
+  return {
+    listar() {
+      return obtenerUsuarios(almacen);
+    },
+    guardar(usuarios) {
+      guardarUsuarios(usuarios, almacen);
+    },
+    buscarPorNombre(nombreUsuario) {
+      return buscarUsuarioPorNombre(nombreUsuario, almacen);
+    },
+    existe(nombreUsuario) {
+      return existeUsuario(nombreUsuario, almacen);
+    },
+    registrar(datos) {
+      return registrarUsuario(datos, almacen);
+    },
+    autenticar(identificador, clave) {
+      return verificarCredenciales(identificador, clave, almacen);
+    },
+  };
 }

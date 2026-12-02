@@ -1,42 +1,22 @@
 /**
  * Controlador de la página de alta y edición de entrenamientos (`ficha.html`).
- * Cumple con los Requisitos 13, 17 y 20 del Sprint 2:
- * - Modo alta (`ficha.html`) y modo edición (`ficha.html?id=...`).
- * - Protección de ruta privada y cabecera de usuario.
- * - Campo condicional: casilla ¿Competición oficial? activa/desactiva y muestra/oculta (`hidden` y `disabled`).
- * - Duración flexible: medición en horas y minutos con conversión matemática a minutos totales.
- * - Grupo dinámico de ejercicios desde `<template>`: ids únicos, etiquetas (`htmlFor`), cajas de error,
- *   límites mínimo (1) y máximo (5) con botones desactivados en extremos, y delegación de eventos (`closest`).
- * - Lectura y normalización de arrays de ejercicios con `FormData.getAll()`.
- * - Atributo dinámico de fecha `max` puesto por código (fecha de hoy).
- * - Al editar, rellenado automático de todos los datos y ejercicios.
- * - Redirección con aviso tras guardar o si el id solicitado no existe.
  *
- * Elementos HTML requeridos en `ficha.html`:
- * - Cabecera privada (`#sesion-usuario`, `#sesion-rol`, `#sesion-avatar`, `#menu-usuarios`, `#btn-cerrar-sesion`)
- *   y `#contenedor-avisos` (`role="status"`).
- * - `#titulo-ficha`, `#formulario-ficha` (`novalidate`), `#titulo-sesion`, `#disciplina`, `#fecha`,
- *   `#duracion-horas`, `#duracion-minutos`, `#duracion`, `#duracion-total-texto`, `#distancia`,
- *   `#frecuencia-cardiaca`, `#calorias`, `#esfuerzo-rpe`, `#valor-rpe`, `#notas`, `#btn-guardar-ficha`.
- * - Bloque condicional `#es-competicion`, `#campo-condicional-competicion`, `#nombre-competicion`, `#dorsal`.
- * - Grupo dinámico `#btn-anadir-ejercicio`, `#contenedor-ejercicios` y `<template id="plantilla-ejercicio">`.
+ * Gestiona modo alta/edición (`?id=`), duración horas/minutos, campo condicional con `hidden` + `disabled`,
+ * grupo dinámico de ejercicios desde `<template>` (1–5 filas), lectura con `FormData.getAll()`,
+ * validación accesible en tiempo real y prevención de doble envío.
  *
  * @module paginas/ficha
  */
 
 import { iniciarAvisos, guardarAvisoParaSiguientePagina } from '../avisos.js';
-import { protegerPaginaPrivada, configurarCabeceraPrivada, obtenerSesion } from '../sesion.js';
-import {
-  obtenerEntrenamientoPorId,
-  crearEntrenamiento,
-  actualizarEntrenamiento,
-} from '../entrenamientos.js';
+import { crearGestorSesion } from '../sesion.js';
+import { crearRepositorioEntrenamientos } from '../entrenamientos.js';
 import { iniciarValidacionFormulario } from '../validacion-formularios.js';
 
 export const MIN_EJERCICIOS = 1;
 export const MAX_EJERCICIOS = 5;
 
-const TEXTOS_RPE = {
+const TEXTOS_RPE = Object.freeze({
   1: 'RPE 1 · Muy suave',
   2: 'RPE 2 · Fácil',
   3: 'RPE 3 · Moderado bajo',
@@ -47,7 +27,113 @@ const TEXTOS_RPE = {
   8: 'RPE 8 · Muy duro',
   9: 'RPE 9 · Esfuerzo extremo submáximo',
   10: 'RPE 10 · Esfuerzo Máximo absoluto',
-};
+});
+
+/**
+ * Construye una fila de ejercicio clonando `<template id="plantilla-ejercicio">` y asignando
+ * identificadores únicos, `htmlFor` y `aria-describedby`.
+ *
+ * @param {HTMLTemplateElement} plantilla Plantilla HTML de fila de ejercicio.
+ * @param {number} indice Índice incremental único de la fila.
+ * @param {Object} [valores={}] Valores iniciales opcionales.
+ * @returns {DocumentFragment} Fragmento DOM listo para insertar.
+ */
+function construirFilaEjercicio(plantilla, indice, { nombre = '', detalle = '' } = {}) {
+  const fragmento = plantilla.content.cloneNode(true);
+  const fila = fragmento.querySelector('.fila-ejercicio') || fragmento.firstElementChild;
+
+  const idNombre = `ejercicio-nombre-${indice}`;
+  const idDetalle = `ejercicio-detalle-${indice}`;
+  const idErrorNombre = `error-${idNombre}`;
+  const idErrorDetalle = `error-${idDetalle}`;
+
+  const inputNombre = fila.querySelector('.campo-ejercicio-nombre');
+  const labelNombre = fila.querySelector('.etiqueta-ejercicio-nombre');
+  const errorNombre = fila.querySelector('.caja-error-ejercicio-nombre');
+
+  const inputDetalle = fila.querySelector('.campo-ejercicio-detalle');
+  const labelDetalle = fila.querySelector('.etiqueta-ejercicio-detalle');
+  const errorDetalle = fila.querySelector('.caja-error-ejercicio-detalle');
+
+  if (inputNombre) {
+    inputNombre.id = idNombre;
+    inputNombre.value = String(nombre);
+    if (labelNombre) {
+      labelNombre.htmlFor = idNombre;
+    }
+    if (errorNombre) {
+      errorNombre.id = idErrorNombre;
+      inputNombre.setAttribute('aria-describedby', idErrorNombre);
+    }
+  }
+
+  if (inputDetalle) {
+    inputDetalle.id = idDetalle;
+    inputDetalle.value = String(detalle);
+    if (labelDetalle) {
+      labelDetalle.htmlFor = idDetalle;
+    }
+    if (errorDetalle) {
+      errorDetalle.id = idErrorDetalle;
+      inputDetalle.setAttribute('aria-describedby', idErrorDetalle);
+    }
+  }
+
+  return fragmento;
+}
+
+/**
+ * Extrae y normaliza los datos del formulario usando `FormData` (`get` y `getAll`).
+ *
+ * @param {HTMLFormElement} formulario Formulario validado.
+ * @param {boolean} esCompeticionActiva Estado del interruptor de competición.
+ * @returns {Object} Objeto entrenamiento normalizado listo para persistir.
+ */
+function construirDatosDesdeFormulario(formulario, esCompeticionActiva) {
+  const formData = new FormData(formulario);
+
+  const horas = Number.parseInt(String(formData.get('duracionHoras') ?? '0'), 10) || 0;
+  const minutos = Number.parseInt(String(formData.get('duracionMinutos') ?? '0'), 10) || 0;
+  const totalMinutos =
+    horas * 60 + minutos || Number.parseFloat(String(formData.get('duracion') ?? '0')) || 0;
+
+  const nombresEjercicios = formData.getAll('ejercicioNombre[]');
+  const detallesEjercicios = formData.getAll('ejercicioDetalle[]');
+
+  const ejercicios = nombresEjercicios
+    .map((nombre, idx) => ({
+      nombre: String(nombre ?? '').trim(),
+      detalle: String(detallesEjercicios[idx] ?? '').trim(),
+    }))
+    .filter((ej) => ej.nombre.length > 0);
+
+  const distanciaRaw = String(formData.get('distancia') ?? '').trim();
+  const frecuenciaRaw = String(formData.get('frecuenciaCardiaca') ?? '').trim();
+  const ritmoRaw = String(formData.get('ritmo') ?? '').trim();
+  const caloriasRaw = String(formData.get('calorias') ?? '').trim();
+  const rpeRaw = String(formData.get('esfuerzoRpe') ?? '').trim();
+
+  return {
+    titulo: String(formData.get('titulo') ?? '').trim(),
+    disciplina: String(formData.get('disciplina') ?? ''),
+    fecha: String(formData.get('fecha') ?? ''),
+    duracion: totalMinutos,
+    duracionHoras: horas,
+    duracionMinutos: minutos,
+    distancia: distanciaRaw !== '' ? Number.parseFloat(distanciaRaw) : null,
+    ritmo: ritmoRaw !== '' ? ritmoRaw : null,
+    frecuenciaCardiaca: frecuenciaRaw !== '' ? Number.parseInt(frecuenciaRaw, 10) : null,
+    calorias: caloriasRaw !== '' ? Number.parseInt(caloriasRaw, 10) : null,
+    esfuerzoRpe: rpeRaw !== '' ? Number.parseInt(rpeRaw, 10) : 7,
+    esCompeticion: esCompeticionActiva,
+    nombreCompeticion: esCompeticionActiva
+      ? String(formData.get('nombreCompeticion') ?? '').trim()
+      : null,
+    dorsal: esCompeticionActiva ? String(formData.get('dorsal') ?? '').trim() : null,
+    ejercicios,
+    notas: String(formData.get('notas') ?? '').trim(),
+  };
+}
 
 /**
  * Inicializa el comportamiento de la página `ficha.html`.
@@ -73,13 +159,17 @@ export function iniciarFicha({
 } = {}) {
   iniciarAvisos(documento, almacenSesion);
 
-  if (!protegerPaginaPrivada(almacenSesion, navegar)) {
+  const gestorSesion = crearGestorSesion(almacenSesion, navegar);
+  if (!gestorSesion.protegerPrivada()) {
     return;
   }
 
-  configurarCabeceraPrivada(documento, almacenSesion, navegar);
-  const sesion = obtenerSesion(almacenSesion);
-  const usuario = sesion?.nombreUsuario;
+  gestorSesion.configurarCabecera(documento);
+  const sesion = gestorSesion.obtener();
+  const repoEntrenamientos = crearRepositorioEntrenamientos(
+    sesion?.nombreUsuario,
+    almacenEntrenamientos,
+  );
 
   const formulario = documento.getElementById('formulario-ficha');
   if (!formulario) {
@@ -103,12 +193,11 @@ export function iniciarFicha({
   const plantillaEjercicio = documento.getElementById('plantilla-ejercicio');
   const btnGuardar = documento.getElementById('btn-guardar-ficha');
 
-  // 0. Validación en tiempo real compartida (S2-06 / Requisitos 19 y 20)
   const validacion = iniciarValidacionFormulario(formulario, {
     validadores: {
       duracionTotal: () => {
-        const horas = parseInt(campoHoras?.value, 10) || 0;
-        const minutos = parseInt(campoMinutos?.value, 10) || 0;
+        const horas = Number.parseInt(String(campoHoras?.value ?? '0'), 10) || 0;
+        const minutos = Number.parseInt(String(campoMinutos?.value ?? '0'), 10) || 0;
         if (horas * 60 + minutos < 1) {
           return {
             valido: false,
@@ -123,30 +212,23 @@ export function iniciarFicha({
     },
   });
 
-  // 1. Limitar fecha máxima a hoy mediante código (Requisito 17)
-  const hoy = new Date().toISOString().split('T')[0];
   if (campoFecha) {
-    campoFecha.max = hoy;
+    campoFecha.max = new Date().toISOString().split('T')[0];
   }
 
-  // 2. Control de duración en Horas y Minutos con conversión matemática a minutos totales
   function actualizarDuracionTotal() {
-    const horas = parseInt(campoHoras?.value, 10) || 0;
-    const minutos = parseInt(campoMinutos?.value, 10) || 0;
+    const horas = Number.parseInt(String(campoHoras?.value ?? '0'), 10) || 0;
+    const minutos = Number.parseInt(String(campoMinutos?.value ?? '0'), 10) || 0;
     const totalMinutos = horas * 60 + minutos;
 
     if (campoDuracion) {
-      campoDuracion.value = totalMinutos;
+      campoDuracion.value = String(totalMinutos);
     }
     if (textoTotalDuracion) {
       textoTotalDuracion.textContent = `Tiempo total: ${totalMinutos} min (${horas}h ${minutos}m)`;
     }
   }
 
-  campoHoras?.addEventListener('input', actualizarDuracionTotal);
-  campoMinutos?.addEventListener('input', actualizarDuracionTotal);
-
-  // 3. Control del campo condicional (hidden y disabled)
   function actualizarCampoCondicional(activo) {
     if (bloqueCondicional) {
       bloqueCondicional.hidden = !activo;
@@ -167,18 +249,6 @@ export function iniciarFicha({
     }
   }
 
-  checkCompeticion?.addEventListener('change', () => {
-    actualizarCampoCondicional(checkCompeticion.checked);
-  });
-
-  // 4. Feedback dinámico del deslizador RPE
-  rpeInput?.addEventListener('input', () => {
-    if (rpeValor) {
-      rpeValor.textContent = TEXTOS_RPE[rpeInput.value] || `RPE ${rpeInput.value}`;
-    }
-  });
-
-  // 5. Grupo dinámico de ejercicios desde <template> (Requisitos 13, 17 y 20)
   let contadorEjercicios = 0;
 
   function actualizarLimitesEjercicios() {
@@ -187,116 +257,25 @@ export function iniciarFicha({
     }
     const botonesQuitar = contenedorEjercicios.querySelectorAll('.boton-quitar-ejercicio');
     const total = botonesQuitar.length;
-
-    // Desactivar botones de quitar si estamos en el mínimo (1)
     botonesQuitar.forEach((btn) => {
       btn.disabled = total <= MIN_EJERCICIOS;
     });
-
-    // Desactivar botón de añadir si alcanzamos el máximo (5)
     if (btnAnadirEjercicio) {
       btnAnadirEjercicio.disabled = total >= MAX_EJERCICIOS;
     }
   }
 
-  function crearFilaEjercicio({ nombre = '', detalle = '' } = {}) {
+  function agregarFilaEjercicio(valores = {}) {
     if (!plantillaEjercicio || !contenedorEjercicios) {
       return;
     }
-
-    const fragmento = plantillaEjercicio.content.cloneNode(true);
-    const fila = fragmento.querySelector('.fila-ejercicio') || fragmento.firstElementChild;
-
     contadorEjercicios += 1;
-    const idNombre = `ejercicio-nombre-${contadorEjercicios}`;
-    const idDetalle = `ejercicio-detalle-${contadorEjercicios}`;
-    const idErrorNombre = `error-${idNombre}`;
-    const idErrorDetalle = `error-${idDetalle}`;
-
-    const inputNombre = fila.querySelector('.campo-ejercicio-nombre');
-    const labelNombre = fila.querySelector('.etiqueta-ejercicio-nombre');
-    const errorNombre = fila.querySelector('.caja-error-ejercicio-nombre');
-
-    const inputDetalle = fila.querySelector('.campo-ejercicio-detalle');
-    const labelDetalle = fila.querySelector('.etiqueta-ejercicio-detalle');
-    const errorDetalle = fila.querySelector('.caja-error-ejercicio-detalle');
-
-    if (inputNombre) {
-      inputNombre.id = idNombre;
-      inputNombre.value = nombre;
-      if (labelNombre) {
-        labelNombre.htmlFor = idNombre;
-      }
-      if (errorNombre) {
-        errorNombre.id = idErrorNombre;
-        inputNombre.setAttribute('aria-describedby', idErrorNombre);
-      }
-    }
-
-    if (inputDetalle) {
-      inputDetalle.id = idDetalle;
-      inputDetalle.value = detalle;
-      if (labelDetalle) {
-        labelDetalle.htmlFor = idDetalle;
-      }
-      if (errorDetalle) {
-        errorDetalle.id = idErrorDetalle;
-        inputDetalle.setAttribute('aria-describedby', idErrorDetalle);
-      }
-    }
-
-    contenedorEjercicios.appendChild(fila);
+    const fragmento = construirFilaEjercicio(plantillaEjercicio, contadorEjercicios, valores);
+    contenedorEjercicios.appendChild(fragmento);
     actualizarLimitesEjercicios();
   }
 
-  // Delegación de eventos en contenedor padre para eliminar filas (Requisito 20)
-  contenedorEjercicios?.addEventListener('click', (evento) => {
-    const btnQuitar = evento.target.closest('.boton-quitar-ejercicio');
-    if (!btnQuitar || btnQuitar.disabled) {
-      return;
-    }
-
-    const fila = btnQuitar.closest('.fila-ejercicio');
-    const totalFilas = contenedorEjercicios.querySelectorAll('.boton-quitar-ejercicio').length;
-
-    if (fila && totalFilas > MIN_EJERCICIOS) {
-      fila.remove();
-      actualizarLimitesEjercicios();
-    }
-  });
-
-  // Botón añadir fila
-  btnAnadirEjercicio?.addEventListener('click', () => {
-    const totalFilas = contenedorEjercicios.querySelectorAll('.boton-quitar-ejercicio').length;
-    if (totalFilas < MAX_EJERCICIOS) {
-      crearFilaEjercicio();
-    }
-  });
-
-  // 6. Detección de modo (Alta vs Edición con ?id=...)
-  let idEntrenamiento = null;
-  if (ubicacion?.search) {
-    const params = new URLSearchParams(ubicacion.search);
-    idEntrenamiento = params.get('id');
-  }
-
-  let esEdicion = false;
-
-  if (idEntrenamiento) {
-    const registro = obtenerEntrenamientoPorId(usuario, idEntrenamiento, almacenEntrenamientos);
-
-    // Con un id que no existe, se vuelve al listado con un aviso de error (Requisito 17)
-    if (!registro) {
-      guardarAvisoParaSiguientePagina(
-        'El entrenamiento solicitado no existe o fue eliminado.',
-        'danger',
-        almacenSesion,
-      );
-      navegar('listado.html');
-      return;
-    }
-
-    esEdicion = true;
+  function cargarRegistroEnFormulario(registro) {
     if (tituloFicha) {
       tituloFicha.textContent = 'Editar sesión deportiva';
     }
@@ -304,57 +283,32 @@ export function iniciarFicha({
       btnGuardar.textContent = 'Guardar cambios';
     }
 
-    // Rellenar formulario con los datos existentes
-    const campoTitulo = documento.getElementById('titulo-sesion');
-    const campoDisciplina = documento.getElementById('disciplina');
-    const campoDistancia = documento.getElementById('distancia');
-    const campoFrecuencia = documento.getElementById('frecuencia-cardiaca');
-    const campoCalorias = documento.getElementById('calorias');
-    const campoNotas = documento.getElementById('notas');
+    const asignarValor = (id, valor) => {
+      const el = documento.getElementById(id);
+      if (el && valor !== undefined && valor !== null) {
+        el.value = String(valor);
+      }
+    };
 
-    if (campoTitulo) {
-      campoTitulo.value = registro.titulo || '';
-    }
-    if (campoDisciplina) {
-      campoDisciplina.value = registro.disciplina || '';
-    }
-    if (campoFecha) {
-      campoFecha.value = registro.fecha || '';
-    }
+    asignarValor('titulo-sesion', registro.titulo || '');
+    asignarValor('disciplina', registro.disciplina || '');
+    asignarValor('fecha', registro.fecha || '');
+    asignarValor('distancia', registro.distancia);
+    asignarValor('ritmo', registro.ritmo);
+    asignarValor('frecuencia-cardiaca', registro.frecuenciaCardiaca);
+    asignarValor('calorias', registro.calorias);
+    asignarValor('notas', registro.notas || '');
 
-    // Duración en horas y minutos
-    const durTotal = registro.duracion || 0;
+    const durTotal = Number(registro.duracion) || 0;
     const h =
       registro.duracionHoras !== undefined ? registro.duracionHoras : Math.floor(durTotal / 60);
     const m = registro.duracionMinutos !== undefined ? registro.duracionMinutos : durTotal % 60;
-
-    if (campoHoras) {
-      campoHoras.value = h;
-    }
-    if (campoMinutos) {
-      campoMinutos.value = m;
-    }
+    asignarValor('duracion-horas', h);
+    asignarValor('duracion-minutos', m);
     actualizarDuracionTotal();
 
-    if (campoDistancia && registro.distancia !== undefined && registro.distancia !== null) {
-      campoDistancia.value = registro.distancia;
-    }
-    if (
-      campoFrecuencia &&
-      registro.frecuenciaCardiaca !== undefined &&
-      registro.frecuenciaCardiaca !== null
-    ) {
-      campoFrecuencia.value = registro.frecuenciaCardiaca;
-    }
-    if (campoCalorias && registro.calorias !== undefined && registro.calorias !== null) {
-      campoCalorias.value = registro.calorias;
-    }
-    if (campoNotas) {
-      campoNotas.value = registro.notas || '';
-    }
-
     if (rpeInput && registro.esfuerzoRpe !== undefined) {
-      rpeInput.value = registro.esfuerzoRpe;
+      rpeInput.value = String(registro.esfuerzoRpe);
       if (rpeValor) {
         rpeValor.textContent = TEXTOS_RPE[registro.esfuerzoRpe] || `RPE ${registro.esfuerzoRpe}`;
       }
@@ -366,91 +320,115 @@ export function iniciarFicha({
     }
     actualizarCampoCondicional(esComp);
     if (esComp) {
-      if (campoNombreCompeticion) {
-        campoNombreCompeticion.value = registro.nombreCompeticion || '';
-      }
-      if (campoDorsal) {
-        campoDorsal.value = registro.dorsal || '';
-      }
+      asignarValor('nombre-competicion', registro.nombreCompeticion || '');
+      asignarValor('dorsal', registro.dorsal || '');
     }
 
-    // Reconstruir ejercicios existentes
-    if (contenedorEjercicios) {
-      contenedorEjercicios.replaceChildren();
-      if (Array.isArray(registro.ejercicios) && registro.ejercicios.length > 0) {
-        registro.ejercicios.forEach((ej) => crearFilaEjercicio(ej));
-      } else {
-        crearFilaEjercicio();
-      }
+    if (contenedorEjercicios && plantillaEjercicio) {
+      const listaEjercicios =
+        Array.isArray(registro.ejercicios) && registro.ejercicios.length > 0
+          ? registro.ejercicios
+          : [{}];
+      const fragmento = documento.createDocumentFragment();
+      listaEjercicios.forEach((ej) => {
+        contadorEjercicios += 1;
+        fragmento.appendChild(construirFilaEjercicio(plantillaEjercicio, contadorEjercicios, ej));
+      });
+      // Sustitución atómica de todas las filas de una sola vez
+      contenedorEjercicios.replaceChildren(fragmento);
+      actualizarLimitesEjercicios();
     }
+  }
+
+  campoHoras?.addEventListener('input', actualizarDuracionTotal);
+  campoMinutos?.addEventListener('input', actualizarDuracionTotal);
+
+  checkCompeticion?.addEventListener('change', () => {
+    actualizarCampoCondicional(checkCompeticion.checked);
+  });
+
+  rpeInput?.addEventListener('input', () => {
+    if (rpeValor) {
+      rpeValor.textContent = TEXTOS_RPE[rpeInput.value] || `RPE ${rpeInput.value}`;
+    }
+  });
+
+  contenedorEjercicios?.addEventListener('click', (evento) => {
+    const btnQuitar = evento.target.closest('.boton-quitar-ejercicio');
+    if (!btnQuitar || btnQuitar.disabled) {
+      return;
+    }
+    const fila = btnQuitar.closest('.fila-ejercicio');
+    const totalFilas = contenedorEjercicios.querySelectorAll('.boton-quitar-ejercicio').length;
+    if (fila && totalFilas > MIN_EJERCICIOS) {
+      fila.remove();
+      actualizarLimitesEjercicios();
+    }
+  });
+
+  btnAnadirEjercicio?.addEventListener('click', () => {
+    const totalFilas = contenedorEjercicios.querySelectorAll('.boton-quitar-ejercicio').length;
+    if (totalFilas < MAX_EJERCICIOS) {
+      agregarFilaEjercicio();
+    }
+  });
+
+  const idEntrenamiento = ubicacion?.search
+    ? new URLSearchParams(ubicacion.search).get('id')
+    : null;
+  let esEdicion = false;
+
+  if (idEntrenamiento) {
+    const registro = repoEntrenamientos.obtenerPorId(idEntrenamiento);
+    if (!registro) {
+      guardarAvisoParaSiguientePagina(
+        'El entrenamiento solicitado no existe o fue eliminado.',
+        'danger',
+        almacenSesion,
+      );
+      navegar('listado.html');
+      return;
+    }
+    esEdicion = true;
+    cargarRegistroEnFormulario(registro);
   } else {
-    // Modo alta inicial: respetar el estado actual de la casilla condicional (por si se marcó antes de cargar el módulo)
-    // y asegurar 1 fila de ejercicio inicial
     actualizarCampoCondicional(Boolean(checkCompeticion?.checked));
     if (contenedorEjercicios && contenedorEjercicios.children.length === 0) {
-      crearFilaEjercicio();
+      agregarFilaEjercicio();
     }
     actualizarDuracionTotal();
   }
 
-  // 7. Envío y guardado con FormData normalizado (getAll para grupo dinámico)
+  let enviando = false;
+
   formulario.addEventListener('submit', (evento) => {
     evento.preventDefault();
+
+    if (enviando) {
+      return;
+    }
 
     if (validacion ? !validacion.validarFormulario() : !formulario.checkValidity()) {
       return;
     }
 
-    const formData = new FormData(formulario);
-    const esCompeticionActiva = checkCompeticion ? checkCompeticion.checked : false;
+    enviando = true;
+    if (btnGuardar) {
+      btnGuardar.disabled = true;
+    }
 
-    // Calcular duración total en minutos
-    const horas = parseInt(formData.get('duracionHoras'), 10) || 0;
-    const minutos = parseInt(formData.get('duracionMinutos'), 10) || 0;
-    const totalMinutos = horas * 60 + minutos || parseFloat(formData.get('duracion')) || 0;
-
-    // Leer grupo dinámico con FormData.getAll (Requisito 17)
-    const nombresEjercicios = formData.getAll('ejercicioNombre[]');
-    const detallesEjercicios = formData.getAll('ejercicioDetalle[]');
-
-    const ejercicios = nombresEjercicios
-      .map((nombre, idx) => ({
-        nombre: (nombre || '').trim(),
-        detalle: (detallesEjercicios[idx] || '').trim(),
-      }))
-      .filter((ej) => ej.nombre.length > 0);
-
-    const datos = {
-      titulo: (formData.get('titulo') || '').trim(),
-      disciplina: formData.get('disciplina'),
-      fecha: formData.get('fecha'),
-      duracion: totalMinutos,
-      duracionHoras: horas,
-      duracionMinutos: minutos,
-      distancia: formData.get('distancia') ? parseFloat(formData.get('distancia')) : null,
-      frecuenciaCardiaca: formData.get('frecuenciaCardiaca')
-        ? parseInt(formData.get('frecuenciaCardiaca'), 10)
-        : null,
-      calorias: formData.get('calorias') ? parseInt(formData.get('calorias'), 10) : null,
-      esfuerzoRpe: formData.get('esfuerzoRpe') ? parseInt(formData.get('esfuerzoRpe'), 10) : 7,
-      esCompeticion: esCompeticionActiva,
-      nombreCompeticion: esCompeticionActiva
-        ? (formData.get('nombreCompeticion') || '').trim()
-        : null,
-      dorsal: esCompeticionActiva ? (formData.get('dorsal') || '').trim() : null,
-      ejercicios,
-      notas: (formData.get('notas') || '').trim(),
-    };
+    const esCompeticionActiva = Boolean(checkCompeticion?.checked);
+    const datos = construirDatosDesdeFormulario(formulario, esCompeticionActiva);
 
     if (esEdicion) {
-      actualizarEntrenamiento(usuario, idEntrenamiento, datos, almacenEntrenamientos);
+      repoEntrenamientos.actualizar(idEntrenamiento, datos);
       guardarAvisoParaSiguientePagina(
         'Sesión de entrenamiento actualizada con éxito.',
         'success',
         almacenSesion,
       );
     } else {
-      crearEntrenamiento(usuario, datos, almacenEntrenamientos);
+      repoEntrenamientos.crear(datos);
       guardarAvisoParaSiguientePagina(
         'Nueva sesión de entrenamiento registrada con éxito.',
         'success',

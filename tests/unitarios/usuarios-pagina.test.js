@@ -219,7 +219,7 @@ describe('Controlador de Administración de Usuarios (S2-08 / Requisitos 7, 16, 
       expect(document.getElementById('kpi-total-usuarios').textContent).toBe('4');
       expect(document.getElementById('kpi-admins-usuarios').textContent).toBe('2');
       expect(document.getElementById('contador-usuarios').textContent).toBe(
-        'Mostrando 4 deportistas',
+        'Mostrando 4 de 4 deportistas',
       );
 
       const filas = document.querySelectorAll('#cuerpo-tabla-usuarios tr');
@@ -433,6 +433,31 @@ describe('Controlador de Administración de Usuarios (S2-08 / Requisitos 7, 16, 
       expect(document.getElementById('resumen-paginacion-usuarios').textContent).toContain(
         'Página 1 de 2',
       );
+    });
+
+    it('corrige automáticamente ?pagina=99 en la URL de usuarios mediante replaceState', () => {
+      const historiaReal = {
+        replaceState: vi.fn((_e, _t, nuevaUrl) => {
+          const parsed = new URL(nuevaUrl);
+          ubicacion.href = parsed.href;
+          ubicacion.search = parsed.search;
+        }),
+      };
+      ubicacion.href = 'http://localhost:3901/usuarios.html?pagina=99';
+      ubicacion.search = '?pagina=99';
+
+      iniciarUsuarios({
+        documento: document,
+        almacenUsuarios,
+        almacenSesion,
+        navegar,
+        ubicacion,
+        historia: historiaReal,
+        porPagina: 2,
+      });
+
+      expect(ubicacion.search).toBe('?pagina=2');
+      expect(historiaReal.replaceState).toHaveBeenCalled();
     });
   });
 });

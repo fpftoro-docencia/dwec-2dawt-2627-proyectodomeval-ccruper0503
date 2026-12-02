@@ -1,12 +1,12 @@
 /**
- * Módulo de paginación pura y gestión de controles accesibles en SportLog.
- * Cumple con el Requisito 16 del Sprint 2:
- * - Función pura paginar() que devuelve elementos, página corregida y total de páginas.
+ * Módulo de paginación pura y gestión de controles accesibles desde `<template>` en SportLog.
+ *
+ * Características:
+ * - Función pura `paginar()` que devuelve elementos, página corregida y total de páginas.
  * - Corrección de páginas inválidas o fuera de límites a la más cercana.
- * - Generación de controles dinámicos («Anterior», números, «Siguiente») con aria-current="page"
- *   y desactivación accesible en los extremos.
- * - Sincronización en la URL (?pagina=X) con URLSearchParams y history.replaceState.
- * - Reinicio automático a la página 1 en búsquedas.
+ * - Clonación desde `<template>` y sustitución de una sola vez con `DocumentFragment` y `replaceChildren`.
+ * - Sincronización en la URL (`?pagina=X`) con `URLSearchParams` y `history.replaceState`.
+ * - Delegación de eventos permanente mediante `closest('.btn-pagina')`.
  *
  * @module paginacion
  */
@@ -40,13 +40,12 @@ export function paginar(lista = [], pagina = 1, porPagina = ELEMENTOS_POR_PAGINA
   const elementosTotales = Array.isArray(lista) ? lista : [];
   const total = elementosTotales.length;
 
-  const limiteSeguro = Math.max(1, parseInt(porPagina, 10) || ELEMENTOS_POR_PAGINA_DEFECTO);
+  const limiteParseado = Number.parseInt(String(porPagina), 10);
+  const limiteSeguro = Math.max(1, limiteParseado || ELEMENTOS_POR_PAGINA_DEFECTO);
   const totalPaginas = Math.max(1, Math.ceil(total / limiteSeguro));
 
-  // Corrección a la página válida más cercana:
-  // - Si es <= 0, NaN o nulo -> página 1
-  // - Si es > totalPaginas -> totalPaginas
-  const paginaSolicitada = parseInt(pagina, 10);
+  // Si la página solicitada es <= 0, NaN o supera totalPaginas, se ajusta al extremo válido
+  const paginaSolicitada = Number.parseInt(String(pagina), 10);
   let paginaCorregida = 1;
 
   if (Number.isInteger(paginaSolicitada)) {
@@ -73,10 +72,12 @@ export function paginar(lista = [], pagina = 1, porPagina = ELEMENTOS_POR_PAGINA
 }
 
 /**
- * Obtiene el número de página actual desde los parámetros de la URL (?pagina=X).
+ * Obtiene el número de página actual desde los parámetros de la URL (`?pagina=X`).
  *
- * @param {Location} [ubicacion=window.location] Objeto de ubicación del navegador.
+ * @param {Location|null} [ubicacion=window.location] Objeto de ubicación del navegador.
  * @returns {number} Página parseada o 1 por defecto.
+ * @example
+ * obtenerPaginaDeUrl({ search: '?pagina=3' }); // 3
  */
 export function obtenerPaginaDeUrl(
   ubicacion = typeof window !== 'undefined' ? window.location : null,
@@ -85,18 +86,20 @@ export function obtenerPaginaDeUrl(
     return 1;
   }
   const params = new URLSearchParams(ubicacion.search);
-  const valor = parseInt(params.get('pagina'), 10);
+  const valor = Number.parseInt(String(params.get('pagina') ?? ''), 10);
   return Number.isInteger(valor) && valor >= 1 ? valor : 1;
 }
 
 /**
- * Sincroniza la página activa en los parámetros de la URL sin recargar la página.
- * Utiliza URLSearchParams y history.replaceState (Requisito 16).
+ * Sincroniza la página activa en los parámetros de la URL sin recargar la página,
+ * empleando `URLSearchParams` y `history.replaceState`.
  *
  * @param {number} pagina Número de página a reflejar.
- * @param {Object} [opciones={}]
- * @param {History} [opciones.historia=window.history]
- * @param {Location} [opciones.ubicacion=window.location]
+ * @param {Object} [opciones={}] Objetos de navegador inyectables.
+ * @param {History|null} [opciones.historia=window.history] Historial de navegación.
+ * @param {Location|null} [opciones.ubicacion=window.location] Ubicación actual.
+ * @example
+ * sincronizarPaginaEnUrl(2, { historia, ubicacion });
  */
 export function sincronizarPaginaEnUrl(
   pagina,
@@ -120,111 +123,162 @@ export function sincronizarPaginaEnUrl(
 }
 
 /**
- * Reinicia la página a 1 en la URL (por ejemplo, al ejecutar un filtro de búsqueda).
+ * Reinicia la página a 1 en la URL (por ejemplo, al ejecutar un filtro o búsqueda).
  *
- * @param {Object} [opciones={}]
+ * @param {Object} [opciones={}] Objetos de navegador inyectables.
+ * @example
+ * reiniciarPaginaEnUrl({ historia, ubicacion });
  */
 export function reiniciarPaginaEnUrl(opciones = {}) {
   sincronizarPaginaEnUrl(1, opciones);
 }
 
 /**
- * Renderiza los controles accesibles de paginación (Anterior, números y Siguiente)
- * en el contenedor `<ul class="paginacion-lista">`.
+ * Obtiene la plantilla `<template id="plantilla-item-paginacion">` del documento o construye
+ * una `<template>` equivalente con métodos del DOM cuando se ejecuta en un test aislado.
  *
- * @param {HTMLElement} contenedorLista Elemento `<ul>` donde inyectar los items.
- * @param {Object} opciones
+ * @param {Document} documento Documento propietario.
+ * @param {HTMLTemplateElement|null} [plantillaExplicita=null] Plantilla opcional inyectada.
+ * @returns {HTMLTemplateElement} Plantilla lista para clonar con `cloneNode(true)`.
+ */
+function resolverPlantillaItemPaginacion(documento, plantillaExplicita = null) {
+  if (plantillaExplicita && plantillaExplicita.content) {
+    return plantillaExplicita;
+  }
+  const existente = documento.getElementById('plantilla-item-paginacion');
+  if (existente && existente.content) {
+    return existente;
+  }
+
+  const plantilla = documento.createElement('template');
+  const li = documento.createElement('li');
+  li.className = 'paginacion-item';
+  const boton = documento.createElement('button');
+  boton.type = 'button';
+  boton.className = 'btn-pagina';
+  li.appendChild(boton);
+  plantilla.content.appendChild(li);
+  return plantilla;
+}
+
+/**
+ * Clona un elemento de paginación desde la `<template>` y rellena sus atributos y `textContent`.
+ *
+ * @param {HTMLTemplateElement} plantilla Plantilla base del ítem.
+ * @param {Object} config Configuración del botón.
+ * @param {string} config.texto Texto visible del botón.
+ * @param {string} [config.accion] Acción (`'anterior'` o `'siguiente'`).
+ * @param {number} [config.pagina] Número de página si es botón numérico.
+ * @param {string} [config.ariaLabel] Etiqueta accesible opcional.
+ * @param {boolean} [config.deshabilitado=false] Si el botón está inactivo.
+ * @param {boolean} [config.activo=false] Si corresponde a la página actual (`aria-current="page"`).
+ * @returns {DocumentFragment} Fragmento clonado listo para acumular.
+ */
+function crearItemDesdePlantilla(
+  plantilla,
+  { texto, accion, pagina, ariaLabel, deshabilitado = false, activo = false },
+) {
+  const clon = plantilla.content.cloneNode(true);
+  const boton = clon.querySelector('.btn-pagina');
+
+  if (boton) {
+    boton.textContent = texto;
+    boton.disabled = Boolean(deshabilitado);
+    if (accion) {
+      boton.dataset.accion = accion;
+    }
+    if (pagina !== undefined) {
+      boton.dataset.pagina = String(pagina);
+    }
+    if (ariaLabel) {
+      boton.setAttribute('aria-label', ariaLabel);
+    }
+    if (activo) {
+      boton.classList.add('activo');
+      boton.setAttribute('aria-current', 'page');
+    }
+  }
+
+  return clon;
+}
+
+/**
+ * Renderiza los controles accesibles de paginación (Anterior, números y Siguiente) clonando
+ * `<template>` y sustituyendo el contenido de `<ul class="paginacion-lista">` de una sola vez.
+ *
+ * @param {HTMLElement} contenedorLista Elemento `<ul>` donde inyectar los ítems.
+ * @param {Object} opciones Configuración de renderizado.
  * @param {number} opciones.paginaActual Página activa.
  * @param {number} opciones.totalPaginas Total de páginas.
- * @param {Document} [opciones.documento=document]
+ * @param {Document} [opciones.documento=document] Documento DOM.
+ * @param {HTMLTemplateElement|null} [opciones.plantilla=null] Plantilla `<template>` opcional.
  */
 export function renderizarControlesPaginacion(
   contenedorLista,
-  { paginaActual, totalPaginas, documento = typeof document !== 'undefined' ? document : null },
+  {
+    paginaActual,
+    totalPaginas,
+    documento = typeof document !== 'undefined' ? document : null,
+    plantilla = null,
+  },
 ) {
   if (!contenedorLista || !documento) {
     return;
   }
 
-  contenedorLista.replaceChildren();
+  const plantillaResuelta = resolverPlantillaItemPaginacion(documento, plantilla);
+  const fragmento = documento.createDocumentFragment();
 
-  // 1. Botón «Anterior»
-  const liAnterior = documento.createElement('li');
-  liAnterior.className = 'paginacion-item';
+  fragmento.appendChild(
+    crearItemDesdePlantilla(plantillaResuelta, {
+      texto: '← Anterior',
+      accion: 'anterior',
+      ariaLabel: 'Página anterior',
+      deshabilitado: paginaActual <= 1,
+    }),
+  );
 
-  const btnAnterior = documento.createElement('button');
-  btnAnterior.type = 'button';
-  btnAnterior.className = 'btn-pagina';
-  btnAnterior.dataset.accion = 'anterior';
-  btnAnterior.setAttribute('aria-label', 'Página anterior');
-  btnAnterior.textContent = '← Anterior';
+  const numeros = Array.from({ length: totalPaginas }, (_, idx) => idx + 1);
+  numeros
+    .map((numero) =>
+      crearItemDesdePlantilla(plantillaResuelta, {
+        texto: String(numero),
+        pagina: numero,
+        activo: numero === paginaActual,
+      }),
+    )
+    .forEach((nodo) => fragmento.appendChild(nodo));
 
-  if (paginaActual <= 1) {
-    btnAnterior.disabled = true;
-  }
+  fragmento.appendChild(
+    crearItemDesdePlantilla(plantillaResuelta, {
+      texto: 'Siguiente →',
+      accion: 'siguiente',
+      ariaLabel: 'Página siguiente',
+      deshabilitado: paginaActual >= totalPaginas,
+    }),
+  );
 
-  liAnterior.appendChild(btnAnterior);
-  contenedorLista.appendChild(liAnterior);
-
-  // 2. Números de página
-  for (let p = 1; p <= totalPaginas; p++) {
-    const liNumero = documento.createElement('li');
-    liNumero.className = 'paginacion-item';
-
-    const btnNumero = documento.createElement('button');
-    btnNumero.type = 'button';
-    btnNumero.className = 'btn-pagina';
-    btnNumero.dataset.pagina = String(p);
-    btnNumero.textContent = String(p);
-
-    if (p === paginaActual) {
-      btnNumero.classList.add('activo');
-      btnNumero.setAttribute('aria-current', 'page');
-    }
-
-    liNumero.appendChild(btnNumero);
-    contenedorLista.appendChild(liNumero);
-  }
-
-  // 3. Botón «Siguiente»
-  const liSiguiente = documento.createElement('li');
-  liSiguiente.className = 'paginacion-item';
-
-  const btnSiguiente = documento.createElement('button');
-  btnSiguiente.type = 'button';
-  btnSiguiente.className = 'btn-pagina';
-  btnSiguiente.dataset.accion = 'siguiente';
-  btnSiguiente.setAttribute('aria-label', 'Página siguiente');
-  btnSiguiente.textContent = 'Siguiente →';
-
-  if (paginaActual >= totalPaginas) {
-    btnSiguiente.disabled = true;
-  }
-
-  liSiguiente.appendChild(btnSiguiente);
-  contenedorLista.appendChild(liSiguiente);
+  // Sustitución única sobre el DOM vivo
+  contenedorLista.replaceChildren(fragmento);
 }
 
 /**
- * Conecta el oyente de eventos en el contenedor de paginación usando delegación (Requisito 20)
- * para detectar pulsaciones en Anterior, Siguiente o números de página.
+ * Conecta un único oyente delegado en el contenedor de paginación usando `closest('.btn-pagina')`.
+ * Acepta tanto un objeto `{ paginaActual, totalPaginas }` como una función lectora de estado
+ * para no tener que re-registrar el oyente en cada renderizado.
  *
- * @param {HTMLElement} contenedorLista Elemento contenedor de la lista.
+ * @param {HTMLElement} contenedorLista Elemento contenedor `<ul>` de la paginación.
  * @param {Function} onCambiarPagina Callback invocado con el nuevo número de página.
- * @param {Object} opciones Estado actual de paginación.
- * @param {number} opciones.paginaActual Página activa actual.
- * @param {number} opciones.totalPaginas Total de páginas calculado.
+ * @param {Object|Function} estadoOGetter Objeto `{ paginaActual, totalPaginas }` o función que lo devuelve.
  * @listens HTMLElement#click
  * @returns {Function} Función para desuscribir el evento si fuera necesario.
  */
-export function manejarClickPaginacion(
-  contenedorLista,
-  onCambiarPagina,
-  { paginaActual, totalPaginas },
-) {
+export function manejarClickPaginacion(contenedorLista, onCambiarPagina, estadoOGetter) {
   if (!contenedorLista || typeof onCambiarPagina !== 'function') {
     return () => {};
   }
+
+  const leerEstado = typeof estadoOGetter === 'function' ? estadoOGetter : () => estadoOGetter;
 
   const manejador = (evento) => {
     const boton = evento.target.closest('.btn-pagina');
@@ -232,9 +286,11 @@ export function manejarClickPaginacion(
       return;
     }
 
+    const { paginaActual, totalPaginas } = leerEstado() || { paginaActual: 1, totalPaginas: 1 };
+
     if (boton.dataset.pagina) {
-      const nuevaPagina = parseInt(boton.dataset.pagina, 10);
-      if (nuevaPagina !== paginaActual) {
+      const nuevaPagina = Number.parseInt(boton.dataset.pagina, 10);
+      if (Number.isInteger(nuevaPagina) && nuevaPagina !== paginaActual) {
         onCambiarPagina(nuevaPagina);
       }
     } else if (boton.dataset.accion === 'anterior' && paginaActual > 1) {

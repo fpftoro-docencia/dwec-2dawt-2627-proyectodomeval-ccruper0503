@@ -131,5 +131,9 @@ export function iniciarLogin({
 
 // Auto-arranque si estamos en el navegador
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  iniciarLogin();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => iniciarLogin());
+  } else {
+    iniciarLogin();
+  }
 }

@@ -29,6 +29,7 @@
  * @property {number} [duracionHoras] Horas completas introducidas en la ficha.
  * @property {number} [duracionMinutos] Minutos adicionales introducidos en la ficha.
  * @property {number|null} [distancia] Distancia en kilómetros o null.
+ * @property {string|null} [ritmo] Ritmo medio de carrera en formato `mm:ss` o null.
  * @property {number|null} [frecuenciaCardiaca] Pulso medio en ppm o null.
  * @property {number|null} [calorias] Gasto calórico estimado o null.
  * @property {number} [esfuerzoRpe] Esfuerzo percibido (1-10).
@@ -58,14 +59,16 @@ export function obtenerClaveEntrenamientos(nombreUsuario) {
 
 /**
  * Obtiene la lista completa de entrenamientos de un usuario.
- * Si el almacén está vacío o el JSON almacenado está dañado, devuelve [].
+ * Si el almacén está vacío, el JSON está dañado o contiene elementos corruptos, devuelve `[]`.
  *
  * @param {string} nombreUsuario Nombre del usuario.
  * @param {Storage} [almacen=localStorage] Almacén a consultar.
- * @returns {Array<Entrenamiento>} Lista de entrenamientos del usuario.
+ * @returns {Array<Entrenamiento>} Lista de entrenamientos válidos del usuario.
+ * @example
+ * obtenerEntrenamientos('ana', almacen); // []
  */
 export function obtenerEntrenamientos(nombreUsuario, almacen = localStorage) {
-  if (!nombreUsuario) {
+  if (!nombreUsuario || typeof nombreUsuario !== 'string') {
     return [];
   }
   const clave = obtenerClaveEntrenamientos(nombreUsuario);
@@ -75,7 +78,12 @@ export function obtenerEntrenamientos(nombreUsuario, almacen = localStorage) {
       return [];
     }
     const datos = JSON.parse(raw);
-    return Array.isArray(datos) ? datos : [];
+    if (!Array.isArray(datos)) {
+      return [];
+    }
+    return datos.filter(
+      (item) => Boolean(item) && typeof item === 'object' && !Array.isArray(item),
+    );
   } catch {
     return [];
   }
@@ -207,4 +215,45 @@ export function borrarEntrenamiento(nombreUsuario, id, almacen = localStorage) {
 
   guardarEntrenamientos(nombreUsuario, filtrados, almacen);
   return true;
+}
+
+/**
+ * Objeto repositorio con métodos propios para gestionar los entrenamientos de un deportista.
+ *
+ * @typedef {Object} RepositorioEntrenamientos
+ * @property {function(): Array<Entrenamiento>} listar Obtiene todas las sesiones del usuario.
+ * @property {function(string): (Entrenamiento|null)} obtenerPorId Busca una sesión por UUID.
+ * @property {function(Object): Entrenamiento} crear Crea y persiste una nueva sesión.
+ * @property {function(string, Object): (Entrenamiento|null)} actualizar Edita una sesión existente.
+ * @property {function(string): boolean} borrar Elimina una sesión por UUID.
+ */
+
+/**
+ * Crea un repositorio ligado a un usuario y a un `Storage`, exponiendo el CRUD mediante métodos.
+ *
+ * @param {string} nombreUsuario Identificador del deportista propietario.
+ * @param {Storage} [almacen=localStorage] Almacenamiento subyacente.
+ * @returns {RepositorioEntrenamientos} Objeto con métodos CRUD aislados por usuario.
+ * @example
+ * const repo = crearRepositorioEntrenamientos('ana', almacen);
+ * repo.listar(); // []
+ */
+export function crearRepositorioEntrenamientos(nombreUsuario, almacen = localStorage) {
+  return {
+    listar() {
+      return obtenerEntrenamientos(nombreUsuario, almacen);
+    },
+    obtenerPorId(id) {
+      return obtenerEntrenamientoPorId(nombreUsuario, id, almacen);
+    },
+    crear(datosEntrenamiento) {
+      return crearEntrenamiento(nombreUsuario, datosEntrenamiento, almacen);
+    },
+    actualizar(id, datosActualizados) {
+      return actualizarEntrenamiento(nombreUsuario, id, datosActualizados, almacen);
+    },
+    borrar(id) {
+      return borrarEntrenamiento(nombreUsuario, id, almacen);
+    },
+  };
 }
