@@ -1,6 +1,5 @@
 /**
- * Sistema y módulo de avisos accesibles para la aplicación SportLog.
- * Implementa el Requisito 8 del Sprint 1.
+ * Sistema desacoplado de avisos accesibles para la aplicación SportLog.
  *
  * Requiere en el HTML un contenedor con `id="contenedor-avisos"` y `role="status"`.
  *
@@ -8,6 +7,8 @@
  */
 
 const CLAVE_AVISO_PENDIENTE = 'sportlog_aviso_pendiente';
+const documentosConOyente = new WeakSet();
+const contenedoresConDelegacion = new WeakSet();
 
 /**
  * Carga útil de un evento personalizado `aviso`.
@@ -47,50 +48,54 @@ export function lanzarAviso(elemento, mensaje, tipo = 'info') {
  * Guarda un aviso en el almacenamiento de sesión para mostrarlo tras navegar a otra página.
  *
  * @param {string} mensaje Texto del aviso.
- * @param {'success' | 'danger' | 'warning' | 'info'} [tipo='info'] Tipo de alerta.
+ * @param {'success'|'danger'|'warning'|'info'} [tipo='info'] Tipo de alerta.
  * @param {Storage} [almacen=sessionStorage] Objeto de almacenamiento a utilizar.
+ * @example
+ * guardarAvisoParaSiguientePagina('Sesión cerrada.', 'info', sessionStorage);
  */
 export function guardarAvisoParaSiguientePagina(mensaje, tipo = 'info', almacen = sessionStorage) {
   almacen.setItem(CLAVE_AVISO_PENDIENTE, JSON.stringify({ mensaje, tipo }));
 }
 
 /**
- * Muestra visualmente un aviso en la región con role="status".
+ * Construye y sustituye de una sola vez una alerta accesible en el contenedor indicado.
  *
  * @param {string} mensaje Mensaje a mostrar.
  * @param {string} tipo Tipo de alerta Bootstrap.
  * @param {HTMLElement} contenedor Elemento contenedor donde pintar la alerta.
  */
 function renderizarAlerta(mensaje, tipo, contenedor) {
-  contenedor.replaceChildren();
-
-  const alerta = document.createElement('div');
+  const doc = contenedor.ownerDocument;
+  const alerta = doc.createElement('div');
   alerta.className = `alert alert-${tipo} alert-dismissible fade show`;
   alerta.setAttribute('role', 'alert');
 
-  const texto = document.createElement('span');
-  texto.textContent = mensaje;
+  const texto = doc.createElement('span');
+  texto.textContent = String(mensaje);
   alerta.appendChild(texto);
 
-  const botonCerrar = document.createElement('button');
+  const botonCerrar = doc.createElement('button');
   botonCerrar.type = 'button';
   botonCerrar.className = 'btn-close';
   botonCerrar.setAttribute('aria-label', 'Cerrar aviso');
-  botonCerrar.addEventListener('click', () => alerta.remove());
   alerta.appendChild(botonCerrar);
 
-  contenedor.appendChild(alerta);
+  // Sustitución atómica en el DOM de una sola vez
+  contenedor.replaceChildren(alerta);
 }
 
 /**
  * Inicia el sistema de avisos:
- * 1. Registra un único oyente global en `document` para el evento `aviso`.
- * 2. Comprueba si había un aviso guardado de la página anterior y lo muestra en `#contenedor-avisos`.
+ * 1. Registra delegación de cierre `.btn-close` en `#contenedor-avisos`.
+ * 2. Comprueba si había un aviso diferido de la página anterior y lo muestra.
+ * 3. Registra un único oyente global en `documento` para el evento propio `aviso`.
  *
  * @param {Document} [documento=document] Documento en el que escuchar los eventos.
  * @param {Storage} [almacen=sessionStorage] Almacenamiento donde consultar avisos pendientes.
  * @listens document#aviso
  * @listens HTMLElement#click
+ * @example
+ * iniciarAvisos(document, sessionStorage);
  */
 export function iniciarAvisos(documento = document, almacen = sessionStorage) {
   const contenedor = documento.getElementById('contenedor-avisos');
@@ -98,13 +103,31 @@ export function iniciarAvisos(documento = document, almacen = sessionStorage) {
     return;
   }
 
-  // 1. Mostrar aviso pendiente si lo hubiere
+  if (!contenedoresConDelegacion.has(contenedor)) {
+    contenedoresConDelegacion.add(contenedor);
+    contenedor.addEventListener('click', (evento) => {
+      const botonCerrar = evento.target.closest('.btn-close');
+      if (!botonCerrar) {
+        return;
+      }
+      const alerta = botonCerrar.closest('.alert');
+      if (alerta) {
+        alerta.remove();
+      }
+    });
+  }
+
   try {
     const guardado = almacen.getItem(CLAVE_AVISO_PENDIENTE);
     if (guardado) {
       almacen.removeItem(CLAVE_AVISO_PENDIENTE);
       const datos = JSON.parse(guardado);
-      if (datos && datos.mensaje) {
+      const tieneMensaje =
+        Boolean(datos) &&
+        typeof datos === 'object' &&
+        typeof datos.mensaje === 'string' &&
+        datos.mensaje.length > 0;
+      if (tieneMensaje) {
         renderizarAlerta(datos.mensaje, datos.tipo || 'info', contenedor);
       }
     }
@@ -112,11 +135,14 @@ export function iniciarAvisos(documento = document, almacen = sessionStorage) {
     almacen.removeItem(CLAVE_AVISO_PENDIENTE);
   }
 
-  // 2. Oyente único para CustomEvent 'aviso'
-  documento.addEventListener('aviso', (evento) => {
-    const { mensaje, tipo } = evento.detail || {};
-    if (mensaje) {
-      renderizarAlerta(mensaje, tipo || 'info', contenedor);
-    }
-  });
+  if (!documentosConOyente.has(documento)) {
+    documentosConOyente.add(documento);
+    documento.addEventListener('aviso', (evento) => {
+      const contenedorActual = documento.getElementById('contenedor-avisos');
+      const { mensaje, tipo } = evento.detail || {};
+      if (contenedorActual && mensaje) {
+        renderizarAlerta(mensaje, tipo || 'info', contenedorActual);
+      }
+    });
+  }
 }

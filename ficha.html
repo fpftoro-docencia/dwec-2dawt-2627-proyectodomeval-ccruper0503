@@ -274,12 +274,28 @@
                     id="frecuencia-cardiaca"
                     name="frecuenciaCardiaca"
                     min="40"
-                    max="230"
+                    max="240"
                     placeholder="155"
                     aria-describedby="error-frecuencia"
                     data-validar="pulsaciones"
                   />
-                  <div class="invalid-feedback" id="error-frecuencia">Entre 40 y 230 ppm.</div>
+                  <div class="invalid-feedback" id="error-frecuencia">Entre 40 y 240 ppm.</div>
+                </div>
+
+                <div class="col-sm-6 col-lg-3">
+                  <label for="ritmo" class="form-label">Ritmo Medio (min/km)</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="ritmo"
+                    name="ritmo"
+                    placeholder="ej. 04:30"
+                    aria-describedby="error-ritmo"
+                    data-validar="ritmo"
+                  />
+                  <div class="invalid-feedback" id="error-ritmo">
+                    Usa el formato mm:ss (ej. 04:30).
+                  </div>
                 </div>
 
                 <div class="col-sm-6 col-lg-3">
@@ -313,10 +329,7 @@
                   max="10"
                   value="7"
                 />
-                <div
-                  class="d-flex justify-content-between text-secondary"
-                  style="font-size: 0.72rem"
-                >
+                <div class="d-flex justify-content-between text-secondary texto-xs">
                   <span>1 - Muy suave</span>
                   <span>5 - Moderado</span>
                   <span>7 - Duro</span>
@@ -347,8 +360,7 @@
 
               <div
                 id="campo-condicional-competicion"
-                class="p-3 rounded border border-secondary border-opacity-25"
-                style="background: rgba(15, 23, 42, 0.45)"
+                class="p-3 rounded border border-secondary border-opacity-25 bloque-condicional-caja"
                 hidden
               >
                 <div class="row g-3">
@@ -462,7 +474,7 @@
           <div class="tarjeta-telemetria">
             <div class="d-flex align-items-center justify-content-between mb-3">
               <div class="fw-bold text-white d-flex align-items-center gap-2">
-                <div class="marca-icono" style="width: 1.8rem; height: 1.8rem">
+                <div class="marca-icono marca-icono-chico">
                   <svg
                     width="12"
                     height="12"
@@ -486,7 +498,7 @@
               <div class="barra-progreso-carga">
                 <div class="barra-progreso-carga-relleno"></div>
               </div>
-              <div class="d-flex justify-content-between text-secondary" style="font-size: 0.72rem">
+              <div class="d-flex justify-content-between text-secondary texto-xs">
                 <span>Recuperación</span>
                 <span class="text-white fw-bold">Carga Óptima (+68%)</span>
                 <span>Sobrecarga</span>
@@ -515,7 +527,7 @@
             </div>
           </div>
 
-          <div class="tarjeta-telemetria" style="background: rgba(17, 24, 39, 0.6)">
+          <div class="tarjeta-telemetria tarjeta-telemetria-consejo">
             <div class="fw-bold text-white small mb-2 d-flex align-items-center gap-2">
               <svg
                 width="16"
@@ -531,7 +543,7 @@
               </svg>
               Consejo del Entrenador SportLog
             </div>
-            <p class="text-secondary small mb-0" style="line-height: 1.55">
+            <p class="text-secondary small mb-0 texto-consejo">
               Recuerda registrar la frecuencia cardíaca promedio para que tus zonas de potencia y
               umbral anaeróbico se recalculen automáticamente en los informes semanales.
             </p>
@@ -543,7 +555,6 @@
       <template id="plantilla-ejercicio">
         <div
           class="fila-ejercicio d-flex align-items-start gap-2 p-2 rounded border border-secondary border-opacity-10"
-          style="background: rgba(15, 23, 42, 0.4)"
         >
           <div class="flex-grow-1">
             <label class="form-label small text-secondary mb-1 etiqueta-ejercicio-nombre"
@@ -560,7 +571,7 @@
               Indica el nombre del ejercicio.
             </div>
           </div>
-          <div style="max-width: 14rem">
+          <div class="columna-ejercicio-detalle">
             <label class="form-label small text-secondary mb-1 etiqueta-ejercicio-detalle"
               >Series x Reps @ Carga</label
             >

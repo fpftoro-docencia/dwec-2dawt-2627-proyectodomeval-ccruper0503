@@ -18,7 +18,8 @@ La entidad principal de la aplicación es la **sesión de entrenamiento deportiv
 | Fecha del entrenamiento | Fecha (`input date`) | Sí | Obligatoria y no posterior a hoy (`max` fijado por código) | Este campo es obligatorio. / El valor máximo permitido es `<hoy>`. |
 | Duración (horas y minutos) | Número (`input number` × 2) | Sí | Entero total ≥ 1 min (`duracionTotal` entre `0h`–`24h` y `0`–`59` min) | La duración total debe ser de al menos 1 minuto. |
 | Distancia (km) | Número (`input number`, `step="any"`) | No | Número ≥ 0 (`min="0"`) | El valor mínimo permitido es 0. |
-| Pulso medio (ppm) | Número (`input number`) | No | `data-validar="pulsaciones"` (`REGEX_FRECUENCIA_CARDIACA` + rango lógico `40`–`240` bpm, `min="40"`, `max="230"` en HTML) | La frecuencia cardíaca debe encontrarse en un rango válido entre 40 y 240 bpm. |
+| Pulso medio (ppm) | Número (`input number`) | No | `data-validar="pulsaciones"` (`REGEX_FRECUENCIA_CARDIACA` + rango lógico `40`–`240` bpm, `min="40"`, `max="240"` en HTML) | La frecuencia cardíaca debe encontrarse en un rango válido entre 40 y 240 bpm. |
+| Ritmo medio (min/km) | Texto (`input text`) | No | `data-validar="ritmo"` (`REGEX_RITMO_CARRERA` + comprobación en código `segundos < 60` y rango `02:00`–`15:00` min/km) | Formato de ritmo no válido. Usa el formato mm:ss (ej: 04:15 o 3:50). / Los segundos del ritmo deben ser inferiores a 60. |
 | Calorías (kcal) | Número (`input number`) | No | Número ≥ 0 (`min="0"`) | El valor mínimo permitido es 0. |
 | Esfuerzo percibido (RPE) | Deslizador (`input range`) | No | Entero entre `1` y `10` (valor por defecto `7`) | El valor mínimo/máximo permitido es 1 / 10. |
 | ¿Competición oficial? | Interruptor (`input checkbox role="switch"`) | No | Booleano que habilita/muestra el bloque condicional | — |
@@ -70,6 +71,8 @@ flowchart TD
     LISTADO --> SESION
     LISTADO --> ENTR["js/entrenamientos.js"]
     LISTADO --> PAG["js/paginacion.js"]
+    LISTADO --> EST["js/estadisticas-filtros.js"]
+    LISTADO --> DIALOG["js/componentes/dialogo.js"]
 
     FICHA["js/paginas/ficha.js"] --> AVISOS
     FICHA --> SESION
@@ -80,6 +83,8 @@ flowchart TD
     USUARIOS_PAG --> SESION
     USUARIOS_PAG --> USUARIOS
     USUARIOS_PAG --> PAG
+    USUARIOS_PAG --> EST
+    USUARIOS_PAG --> DIALOG
 
     SESION --> AVISOS
     USUARIOS --> CLAVE["js/clave.js"]
@@ -99,8 +104,10 @@ flowchart TD
 | `js/entrenamientos.js` | Operaciones CRUD y persistencia de sesiones deportivas aisladas por usuario en `localStorage`. | No | `PREFIJO_ALMACEN_ENTRENAMIENTOS`, `obtenerClaveEntrenamientos`, `obtenerEntrenamientos`, `guardarEntrenamientos`, `obtenerEntrenamientoPorId`, `obtenerPorId`, `crearEntrenamiento`, `actualizarEntrenamiento`, `borrarEntrenamiento` |
 | `js/validadores.js` | Validadores puros para registro (usuario, correo, requisitos de contraseña, repetición y términos). | No | `REGEX_NOMBRE_USUARIO`, `REGEX_CORREO`, `REGEX_MINUSCULA`, `REGEX_MAYUSCULA`, `REGEX_CIFRA`, `validarNombreUsuario`, `validarCorreo`, `comprobarRequisitosClave`, `validarClave`, `validarRepeticionClave`, `validarTerminos` |
 | `js/validadores-entidad.js` | Validadores puros con regex y reglas lógicas/fisiológicas para la entidad deportiva. | No | `REGEX_RITMO_CARRERA`, `REGEX_SERIES_REPETICIONES`, `REGEX_FRECUENCIA_CARDIACA`, `validarRitmoCarrera`, `validarSeriesRepeticiones`, `validarFrecuenciaCardiaca`, `validadoresEntidad` |
-| `js/paginacion.js` | Función pura `paginar`, sincronización con `?pagina=X`, generación accesible de botones y delegación de clics. | Parcial *(solo renderizado y escucha de controles)* | `ELEMENTOS_POR_PAGINA_DEFECTO`, `paginar`, `obtenerPaginaDeUrl`, `sincronizarPaginaEnUrl`, `reiniciarPaginaEnUrl`, `renderizarControlesPaginacion`, `manejarClickPaginacion` |
-| `js/validacion-formularios.js` | Motor compartido de validación en tiempo real (`novalidate`, `blur` en captura, `input`/`change`, `data-validar`, `data-depende-de`, ARIA). | Sí | `validadoresFormulario`, `iniciarValidacionFormulario` |
+| `js/paginacion.js` | Función pura `paginar`, sincronización con `?pagina=X`, clonación desde `<template id="plantilla-item-paginacion">` con `DocumentFragment` y delegación de clics. | Parcial *(solo renderizado y escucha de controles)* | `ELEMENTOS_POR_PAGINA_DEFECTO`, `paginar`, `obtenerPaginaDeUrl`, `sincronizarPaginaEnUrl`, `reiniciarPaginaEnUrl`, `renderizarControlesPaginacion`, `manejarClickPaginacion` |
+| `js/estadisticas-filtros.js` | Lógica pura de normalización (`NFD`), ordenación, filtrado y agregación con `reduce` (`calcularKpis`, `contarPorDisciplina`). | No | `ETIQUETAS_DISCIPLINA`, `normalizarTexto`, `formatearDuracion`, `formatearFechaAlta`, `ordenarEntrenamientos`, `filtrarEntrenamientos`, `calcularKpis`, `contarPorDisciplina`, `filtrarUsuarios` |
+| `js/componentes/dialogo.js` | Componente reutilizable con métodos (`abrir`, `cerrar`, `estaAbierto`) para `<dialog>` nativos. | Sí | `crearControladorDialogo` |
+| `js/validacion-formularios.js` | Motor compartido de validación en tiempo real (`novalidate`, `blur` en captura, `input`/`change`, `data-validar`, `data-depende-de`, ARIA, `is-valid`/`is-invalid`). | Sí | `validadoresFormulario`, `iniciarValidacionFormulario` |
 | `js/paginas/login.js` | Controlador de `index.html`: redirección si hay sesión, validación, login asíncrono y bloqueo anti-doble envío. | Sí | `iniciarLogin` |
 | `js/paginas/registro.js` | Controlador de `registro.html`: feedback en vivo de contraseña, unicidad de usuario y alta continua para admins. | Sí | `iniciarRegistro` |
 | `js/paginas/listado.js` | Controlador de `listado.html`: KPIs, tarjetas desde `<template>`, buscador con *debounce*, filtro por disciplina, paginación y borrado con `<dialog>`. | Sí | `RETRASO_DEBOUNCE_DEFECTO`, `normalizarTexto`, `formatearDuracion`, `ordenarEntrenamientos`, `filtrarEntrenamientos`, `calcularKpis`, `iniciarListado` |
@@ -109,7 +116,12 @@ flowchart TD
 
 ### Objetos y patrones de diseño
 
-Los datos de dominio (`usuario`, `sesion`, `entrenamiento`) son objetos planos serializables a JSON creados mediante **funciones fábrica / constructores funcionales** (`registrarUsuario`, `crearEntrenamiento`, `actualizarEntrenamiento`, `paginar`) que normalizan campos y añaden metadatos (`id` con `crypto.randomUUID()`, `creadoEn`, `modificadoEn`), evitando clases innecesarias y facilitando su persistencia en `Storage`.
+Los datos de dominio (`usuario`, `sesion`, `entrenamiento`) son objetos serializables a JSON creados mediante funciones fábrica, y la arquitectura encapsula el comportamiento en **objetos con sus propios métodos**:
+- `crearRepositorioUsuarios(almacen)` (`js/usuarios.js`) con métodos `listar()`, `guardar()`, `buscarPorNombre()`, `existe()`, `registrar()` y `autenticar()`.
+- `crearRepositorioEntrenamientos(usuario, almacen)` (`js/entrenamientos.js`) con métodos `listar()`, `obtenerPorId()`, `crear()`, `actualizar()` y `borrar()`.
+- `crearGestorSesion(almacen, navegar)` (`js/sesion.js`) con métodos `obtener()`, `iniciar()`, `cerrar()`, `haySesion()`, `esAdmin()`, `protegerPrivada()`, `protegerAdmin()` y `configurarCabecera()`.
+- `crearControladorDialogo(dialogo)` (`js/componentes/dialogo.js`) con métodos `abrir()`, `cerrar()` y `estaAbierto()`.
+- `iniciarValidacionFormulario(...)` (`js/validacion-formularios.js`) devuelve un objeto controlador con `validarCampo()`, `validarFormulario()`, `limpiarErrores()` y `destruir()`.
 
 Patrones de diseño empleados:
 1. **Publicador–Suscriptor (*Observer* desacoplado) en `js/avisos.js`:** cualquier controlador o el motor de validación dispara `lanzarAviso(elemento, mensaje, tipo)` emitiendo un `CustomEvent('aviso', { bubbles: true })` sin conocer la estructura del contenedor visual; un único oyente registrado en `document` mediante `iniciarAvisos` renderiza la alerta en `#contenedor-avisos`.
@@ -211,8 +223,8 @@ Al no existir servidor ni backend, tanto la lista de usuarios como la sesión re
 ### Validación en tiempo real (`js/validacion-formularios.js`)
 
 - **Cuándo:** cada campo se valida por primera vez al salir de él (`blur` en fase de captura en el `<form>`). Una vez tocado o marcado como inválido, se revalida en cada `input` y `change`. Los campos dependientes (`data-depende-de="clave"` en repetir contraseña, o `duracion-horas` → `duracion-minutos`) se revalidan automáticamente cuando cambia el campo del que dependen.
-- **Cómo y accesibilidad:** los tres formularios llevan `novalidate`. El motor lee el atributo `data-validar` para aplicar validadores personalizados mediante `setCustomValidity()` y combina el resultado con `ValidityState` (`valueMissing`, `typeMismatch`, `rangeUnderflow`, `rangeOverflow`, etc.). Actualiza la clase Bootstrap `is-invalid`, muestra el mensaje en `.invalid-feedback` (`d-block`) enlazada con `aria-describedby` y marca `aria-invalid="true" | "false"`. Al enviar con errores, emite aviso `danger` y mueve el foco al primer campo inválido.
-- **Anti-doble envío:** tanto `login.js` como `registro.js` bloquean nuevos envíos (`if (enviando) return;`) y desactivan el botón `submit` mientras dura la operación asíncrona de `resumirClave`.
+- **Cómo y accesibilidad:** los tres formularios llevan `novalidate`. El motor lee el atributo `data-validar` para aplicar validadores personalizados mediante `setCustomValidity()` y combina el resultado con `ValidityState` (`valueMissing`, `typeMismatch`, `rangeUnderflow`, `rangeOverflow`, etc.). Actualiza las clases Bootstrap `is-invalid` e `is-valid` (en campos tocados válidos), muestra el mensaje en `.invalid-feedback` (`d-block`) enlazada con `aria-describedby` y marca `aria-invalid="true" | "false"`. Al enviar con errores, emite aviso `danger` y mueve el foco al primer campo inválido.
+- **Anti-doble envío:** los tres formularios (`login.js`, `registro.js` y `ficha.js`) bloquean envíos concurrentes (`if (enviando) return;`) y desactivan el botón `submit` al iniciar el envío.
 
 ### Expresiones regulares
 
@@ -224,7 +236,7 @@ Al no existir servidor ni backend, tanto la lista de usuarios como la sesión re
 | `/\p{Lu}/u` | `comprobarRequisitosClave` (`js/validadores.js`) | `A` o `Ñ` | `\p{Lu}` categoría Unicode de letra mayúscula; *flag* `u` (Unicode). | Detecta cualquier mayúscula Unicode (incluidas `Ñ`, `Á`); el código evalúa el cumplimiento conjunto en `validarClave`. |
 | `/\d/` | `comprobarRequisitosClave` (`js/validadores.js`) | `7` | `\d` dígito decimal (`0–9`). Sin *flags*. | Verifica presencia de al menos una cifra; el código exige longitud mínima de `8` caracteres. |
 | `/^(\d{1,2}):(\d{2})$/` | `validarRitmoCarrera` (`js/validadores-entidad.js`) | `04:15` | `(\d{1,2})` captura 1–2 dígitos de minutos; `:` literal; `(\d{2})` captura 2 dígitos de segundos. Sin *flags*. | La regex valida la sintaxis `m:ss` o `mm:ss` y extrae los grupos; el código comprueba que `segundos < 60` y que el ritmo esté en límites fisiológicos (`120` a `900` s/km, es decir `2:00`–`15:00` min/km). |
-| `/^(\d{1,2})\s*[xX*]\s*(\d{1,3})(?:\s*@\s*(\d+(?:\.\d+)?)\s*(?:kg)?)?$/i` | `validarSeriesRepeticiones` (`js/validadores-entidad.js`) | `4x12@80.5kg` | `(\d{1,2})` series; `[xX*]` separador con espacios opcionales; `(\d{1,3})` repeticiones; grupo opcional `(?:@\s*(\d+(?:\.\d+)?)\s*(?:kg)?)?` para carga decimal. *Flag* `i` (insensible a mayúsculas). | La regex valida la estructura y extrae series, repeticiones y carga; el código verifica los rangos numéricos: series `1–50`, repeticiones `1–200` y carga `0–500` kg. |
+| `/^(\d{1,2})\s*[x*]\s*(\d{1,3})(?:\s*@\s*(\d+(?:\.\d+)?)\s*(?:kg)?)?$/i` | `validarSeriesRepeticiones` (`js/validadores-entidad.js`) | `4x12@80.5kg` | `(\d{1,2})` series; `[x*]` separador con espacios opcionales; `(\d{1,3})` repeticiones; grupo opcional `(?:@\s*(\d+(?:\.\d+)?)\s*(?:kg)?)?` para carga decimal. *Flag* `i` (insensible a mayúsculas). | La regex valida la estructura y extrae series, repeticiones y carga; el código verifica los rangos numéricos: series `1–50`, repeticiones `1–200` y carga `0–500` kg. |
 | `/^(\d{2,3})(?:\s*(?:bpm|ppm))?$/i` | `validarFrecuenciaCardiaca` (`js/validadores-entidad.js`) | `165 ppm` | `(\d{2,3})` captura 2–3 dígitos; grupo opcional para unidad `bpm` o `ppm`. *Flag* `i`. | La regex acepta número con unidad opcional y extrae las pulsaciones; el código valida el rango cardiológico `40 <= bpm <= 240`. |
 
 ## Eventos
@@ -255,7 +267,7 @@ Al no existir servidor ni backend, tanto la lista de usuarios como la sesión re
 | Evento | Dónde se registra | Fase | Para qué |
 |--------|-------------------|------|----------|
 | `aviso` | `document` (`js/avisos.js`) | Burbuja | Escucha cualquier `CustomEvent('aviso')` que suba desde formularios o listados y renderiza la alerta Bootstrap en `#contenedor-avisos`. |
-| `click` | `.btn-close` de cada alerta (`js/avisos.js`) | Objetivo / burbuja | Elimina la alerta del DOM al cerrarla manualmente. |
+| `click` | `#contenedor-avisos` (`js/avisos.js`) | Burbuja (delegado) | Elimina la alerta del DOM al pulsar `.btn-close` (`closest('.btn-close')`). |
 | `click` | `#btn-cerrar-sesion` (`js/sesion.js`) | Objetivo / burbuja | Cierra la sesión, guarda aviso pendiente y navega a `index.html`. |
 | `click` | Contenedor `<ul>` de paginación (`js/paginacion.js`) | Burbuja (delegado) | Detecta pulsaciones en `.btn-pagina` (`closest`) para cambiar de página. |
 | `blur` | `<form>` en los 3 formularios (`js/validacion-formularios.js`) | **Captura (`true`)** | Valida cada campo por primera vez al salir de él (incluidos los campos dinámicos). |
@@ -305,20 +317,21 @@ No se utiliza `stopPropagation()` en ningún módulo: la delegación mediante `c
 
 | Tipo | Fichero | Qué prueba | Tests | Por qué en este nivel |
 |------|---------|------------|:-----:|-----------------------|
-| Unitario | `tests/unitarios/ejemplo.test.js` | Resumen SHA-256 de `resumirClave` (`js/clave.js`) con `it.each` | 3 | Función pura criptográfica sin DOM ni almacenamiento. |
+| Unitario | `tests/unitarios/clave.test.js` | Resumen SHA-256 de `resumirClave` (`js/clave.js`) con `it.each` | 3 | Función pura criptográfica sin DOM ni almacenamiento. |
+| Unitario | `tests/unitarios/estadisticas-filtros.test.js` | Normalización, KPIs con `reduce`, `contarPorDisciplina` y filtros seguros | 4 | Lógica pura de agregación y filtrado aislada del DOM. |
 | Unitario | `tests/unitarios/validadores.test.js` | Validadores de registro (`usuario`, `correo`, `clave`, `repetirClave`, `terminos`) con `it.each` | 32 | Reglas puras y tablas de límites sin necesidad de DOM. |
 | Unitario | `tests/unitarios/validadores-entidad.test.js` | Validadores deportivos (`ritmo`, `series x reps`, `pulsaciones`) con `it.each` | 52 | Reglas regex + lógica matemática aisladas de la interfaz. |
 | Unitario | `tests/unitarios/paginacion.test.js` | Función pura `paginar`, URL (`URLSearchParams`) y controles accesibles | 15 | Lógica matemática de corte y límites verificable al instante. |
 | Unitario | `tests/unitarios/avisos.test.js` | Emisión de `CustomEvent('aviso')`, oyente en `document` y aviso diferido | 3 | Comportamiento unitario de un componente de evento propio. |
-| Unitario | `tests/unitarios/usuarios.test.js` | CRUD de usuarios, rol admin al primero, SHA-256 y JSON corrupto | 11 | Capa de datos aislada usando `AlmacenFalso`. |
-| Unitario | `tests/unitarios/sesion.test.js` | Sesión en `sessionStorage`, guardas de ruta y cabecera privada | 13 | Lógica de acceso y autorización sin navegador real. |
-| Unitario | `tests/unitarios/entrenamientos.test.js` | CRUD por usuario en `localStorage` y tolerancia a JSON dañado | 14 | Persistencia y aislamiento por clave de usuario con `AlmacenFalso`. |
+| Unitario | `tests/unitarios/usuarios.test.js` | CRUD de usuarios, rol admin al primero, SHA-256 y JSON corrupto | 12 | Capa de datos aislada usando `AlmacenFalso`. |
+| Unitario | `tests/unitarios/sesion.test.js` | Sesión en `sessionStorage`, guardas de ruta y cabecera privada | 14 | Lógica de acceso y autorización sin navegador real. |
+| Unitario | `tests/unitarios/entrenamientos.test.js` | CRUD por usuario en `localStorage` y tolerancia a JSON dañado | 15 | Persistencia y aislamiento por clave de usuario con `AlmacenFalso`. |
 | Unitario | `tests/unitarios/validacion-formularios.test.js` | Motor `iniciarValidacionFormulario` (`blur` captura, `input`, ARIA, foco) | 9 | Contrato genérico del motor sobre un `<form>` mínimo. |
 | Unitario | `tests/unitarios/login.test.js` | Controlador `iniciarLogin`, redirección con sesión, foco y anti-doble envío | 7 | Lógica del controlador de login con DOM mínimo simulado. |
 | Unitario | `tests/unitarios/registro.test.js` | Controlador `iniciarRegistro`, indicadores de clave, unicidad y alta admin | 9 | Lógica de registro y estados de envío con dobles de prueba. |
-| Unitario | `tests/unitarios/ficha.test.js` | Controlador `iniciarFicha`, grupo dinámico (1–5), duración y campo condicional | 14 | Reglas del formulario de ficha de forma aislada y rápida. |
+| Unitario | `tests/unitarios/ficha.test.js` | Controlador `iniciarFicha`, grupo dinámico (1–5), duración y campo condicional | 15 | Reglas del formulario de ficha de forma aislada y rápida. |
 | Unitario | `tests/unitarios/listado.test.js` | Controlador `iniciarListado`, KPIs, normalización sin tildes y borrado | 12 | Funciones puras de filtrado/ordenación y controlador aislado. |
-| Unitario | `tests/unitarios/usuarios-pagina.test.js` | Controlador `iniciarUsuarios`, bloqueo propio del admin y cambio de rol | 10 | Reglas de gobernanza y renderizado seguro sin `innerHTML`. |
+| Unitario | `tests/unitarios/usuarios-pagina.test.js` | Controlador `iniciarUsuarios`, bloqueo propio del admin y cambio de rol | 11 | Reglas de gobernanza y renderizado seguro sin `innerHTML`. |
 | Integración | `tests/integracion/ficha.test.js` | `ficha.html` real: `salir`/`escribir`, foco en error, `FormData` y edición | 5 | Verifica el encaje real entre los `id`/`name`/`data-validar` del HTML y los módulos JS. |
 | Integración | `tests/integracion/listado.test.js` | `listado.html` real: buscador con *debounce* (`vi.useFakeTimers()`), paginación y `<dialog>` | 3 | Comprueba temporizadores, URL y delegación sobre el markup real. |
 | Integración | `tests/integracion/usuarios.test.js` | `usuarios.html` real: expulsión con aviso de no-admin, redirección y cambio de rol | 3 | Verifica la protección real de la página administrativa y su tabla `<template>`. |
@@ -326,7 +339,7 @@ No se utiliza `stopPropagation()` en ningún módulo: la delegación mediante `c
 | Extremo a extremo | `e2e/sesion.spec.js` | Registro de primer usuario (admin), visita a `Usuarios`, cierre de sesión y reentrada | 1 | Prueba el flujo real completo entre páginas, CSS, SHA-256 y `sessionStorage` en Chromium. |
 | Extremo a extremo | `e2e/crud.spec.js` | Alta en ficha, recarga, edición, cancelación y confirmación en `<dialog>` de borrado | 1 | Garantiza la persistencia real en `localStorage` y la navegación completa en navegador real. |
 
-En total: **204 tests unitarios** (14 ficheros), **11 tests de integración** (3 ficheros) y **3 pruebas E2E** (3 ficheros).
+En total: **213 tests unitarios** (15 ficheros), **11 tests de integración** (3 ficheros) y **3 pruebas E2E** (3 ficheros).
 
 ### Simulación de usuario, servicios y tiempo
 
@@ -342,23 +355,31 @@ En total: **204 tests unitarios** (14 ficheros), **11 tests de integración** (3
 
 ### Salida de cobertura y E2E
 
-Salida de `npm run coverage` (215 tests en 17 ficheros, umbral de líneas ≥ `90 %`):
+Salida de `npm run coverage` (224 tests en 18 ficheros, umbral de líneas ≥ `90 %`):
 
 ```text
 > mi-aplicacion@1.0.0 coverage
 > vitest run --coverage
 
- Test Files  17 passed (17)
-      Tests  215 passed (215)
+ Test Files  18 passed (18)
+      Tests  224 passed (224)
 
  % Coverage report from v8
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   97.79 |    91.13 |   94.44 |   97.76 |                   
- paginacion.js     |   95.45 |    80.82 |   88.88 |   95.34 | 109,146,226,232   
- ...res-entidad.js |     100 |      100 |     100 |     100 |                   
- validadores.js    |     100 |      100 |     100 |     100 |                   
+All files          |   95.22 |    84.68 |   93.26 |   95.35 |                   
+ js                |   96.71 |     86.2 |      94 |   96.88 |                   
+  clave.js         |     100 |      100 |     100 |     100 |                   
+  ...enamientos.js |     100 |    89.58 |     100 |     100 | 56,185-186        
+  ...as-filtros.js |    98.3 |    79.31 |     100 |   98.27 | 109               
+  paginacion.js    |   93.47 |    80.41 |   86.66 |   94.38 | ...46,226,278,286 
+  sesion.js        |   92.42 |    77.77 |   81.81 |   92.42 | ...31,166,170,230 
+  usuarios.js      |   95.91 |     90.9 |     100 |   95.83 | 96,168            
+  ...es-entidad.js |     100 |      100 |     100 |     100 |                   
+  validadores.js   |     100 |      100 |     100 |     100 |                   
+ js/componentes    |      50 |    33.33 |      75 |      50 |                   
+  dialogo.js       |      50 |    33.33 |      75 |      50 | 30,35,40,45-52    
 -------------------|---------|----------|---------|---------|-------------------
 ```
 
@@ -367,15 +388,15 @@ Salida de `npm run e2e`:
 ```text
 Running 3 tests using 3 workers
 
-  ✓  1 [chromium] › e2e/humo.spec.js:3:1 › humo: la página de inicio responde, carga el título y muestra el formulario de login (357ms)
-  ✓  2 [chromium] › e2e/sesion.spec.js:4:1 › sesión y roles: registrarse como primer usuario (admin), cerrar sesión y volver a entrar (900ms)
-  ✓  3 [chromium] › e2e/crud.spec.js:4:1 › CRUD completo: crear entrenamiento, recargar, editar y borrar con confirmación (4.1s)
+  ✓  1 [chromium] › e2e/humo.spec.js:3:1 › humo: la página de inicio responde, carga el título y muestra el formulario de login (973ms)
+  ✓  2 [chromium] › e2e/sesion.spec.js:4:1 › sesión y roles: registrarse como primer usuario (admin), cerrar sesión y volver a entrar (2.8s)
+  ✓  3 [chromium] › e2e/crud.spec.js:4:1 › CRUD completo: crear entrenamiento, recargar, editar y borrar con confirmación (4.7s)
 
-  3 passed (4.9s)
+  3 passed (6.0s)
 ```
 
-- **Umbral configurado:** en `vitest.config.js` se mide la cobertura sobre las funciones puras (`js/validadores.js`, `js/validadores-entidad.js` y `js/paginacion.js`) con `thresholds: { lines: 90 }`, alcanzando un **97,76 %** global (`100 %` en ambos ficheros de validadores y `95,34 %` en `paginacion.js`).
-- **Qué queda fuera del umbral y por qué:** los controladores de página (`js/paginas/*.js`) y el pegamento de DOM/almacenamiento (`avisos.js`, `sesion.js`, `validacion-formularios.js`) no se incluyen en el umbral automático de líneas puras porque dependen de interacciones DOM/entorno navegador que se cubren con tests de integración y E2E; dentro de `paginacion.js`, las 4 líneas sin cubrir (`109, 146, 226, 232`) corresponden únicamente a guardas defensivas cuando faltan parámetros de entorno (`!historia || !ubicacion`, `!contenedorLista || !documento`, o clic en botón ya deshabilitado).
+- **Umbral configurado:** en `vitest.config.js` se mide la cobertura sobre los módulos de lógica, datos y utilidades (`js/validadores.js`, `js/validadores-entidad.js`, `js/paginacion.js`, `js/estadisticas-filtros.js`, `js/clave.js`, `js/usuarios.js`, `js/entrenamientos.js`, `js/sesion.js` y `js/componentes/dialogo.js`) con `thresholds: { lines: 90 }`, alcanzando un **95,35 %** de líneas global (`100 %` en `clave.js`, `entrenamientos.js`, `validadores-entidad.js` y `validadores.js`).
+- **Qué queda fuera del umbral y por qué:** los controladores de página (`js/paginas/*.js`) y el pegamento de DOM/eventos (`avisos.js`, `validacion-formularios.js`) no se incluyen en el umbral automático de cobertura unitaria porque dependen de interacciones DOM/entorno navegador que se cubren con tests de integración y E2E; las líneas sin cubrir en los módulos medidos corresponden únicamente a guardas defensivas ante parámetros faltantes o ramas de entorno navegador (`dialogo.js`, `!historia || !ubicacion`, etc.).
 
 ## Integración continua
 
@@ -537,4 +558,4 @@ El archivo `.gitignore` excluye `node_modules/`, `dist/`, `docs/`, `coverage/`, 
 | `sprint-3-simulacion-retenido` | Simulación intencionada de fallo E2E para evidenciar versión retenida (S3-04) | [#28](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/28) |
 | `sprint-3-cierre` | Reversión de prueba retenida, evidencias, blog, README y cierre `v1.0` (S3-04) | [#29](https://github.com/fpftoro-docencia/dwec-2dawt-2627-proyectodomeval-ccruper0503/pull/29) |
 
-**Versión de entrega actual:** `v1.0`
+**Versión de entrega actual:** `v1.1`
