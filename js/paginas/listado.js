@@ -502,7 +502,8 @@ export function iniciarListado({
       }
       if (panelVacioTitulo && panelVacioTexto) {
         if (todos.length === 0) {
-          panelVacioTitulo.textContent = 'Aún no hay entrenamientos guardados';
+          //panelVacioTitulo.textContent = 'Aún no hay entrenamientos guardados';
+          panelVacioTitulo.textContent = 'Todavía no has registrado entrenamientos';
           panelVacioTexto.textContent =
             'Registra tu primera sesión para comenzar a visualizar tus métricas y progreso.';
         } else {
